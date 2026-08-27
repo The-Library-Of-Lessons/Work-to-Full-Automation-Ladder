@@ -1,0 +1,1789 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Work → Full Automation Ladder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<style>
+/* ============ THEME TOKENS ============ */
+:root[data-theme="dark"] {
+  --bg: #0a0d14;
+  --bg-card: #10141c;
+  --bg2: #171c28;
+  --text: #eef1f6;
+  --text-muted: #8a90a3;
+  --border: #232938;
+  --accent: #0ea5e9;
+  --accent-rgb: 14, 165, 233;
+  --accent2: #818cf8;
+  --accent2-rgb: 129, 140, 248;
+  --accent3: #f59e0b;
+  --accent3-rgb: 245, 158, 11;
+  --green: #10b981;
+  --green-rgb: 16, 185, 129;
+  --font-display: 'Space Grotesk', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+:root[data-theme="light"] {
+  --bg: #faf6ef;
+  --bg-card: #f1ebdd;
+  --bg2: #e8dfc9;
+  --text: #241f18;
+  --text-muted: #6b6355;
+  --border: #ddd3bf;
+  --accent: #0078ad;
+  --accent-rgb: 0, 120, 173;
+  --accent2: #4a5aff;
+  --accent2-rgb: 74, 90, 255;
+  --accent3: #9f6400;
+  --accent3-rgb: 159, 100, 0;
+  --green: #028157;
+  --green-rgb: 2, 129, 87;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, sans-serif; font-size: 16px; line-height: 1.7; }
+h1, h2, h3 { font-family: var(--font-display); color: var(--text); }
+p { margin: 0 0 16px; }
+a { color: var(--accent); }
+img, canvas { max-width: 100%; }
+button { font-family: inherit; }
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+
+/* ============ READING BAR ============ */
+#reading-bar { position: fixed; top: 0; left: 0; right: 0; height: 4px; z-index: 999; background: transparent; pointer-events: none; }
+#reading-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent2), var(--accent3)); background-size: 200% 100%; animation: bar-shimmer 3s linear infinite; transition: width 0.15s ease-out; border-radius: 0 2px 2px 0; box-shadow: 0 0 8px var(--accent); }
+@keyframes bar-shimmer { 0% { background-position: 0% 0%; } 100% { background-position: 200% 0%; } }
+
+/* ============ SIDEBAR ============ */
+#sidebar { position: fixed; top: 0; left: 0; width: 280px; height: 100vh; background: var(--bg-card); border-right: 1px solid var(--border); display: flex; flex-direction: column; z-index: 200; transition: transform 0.3s cubic-bezier(0.4,0,0.2,1); overflow: hidden; }
+.sb-header { padding: 24px 20px 16px; border-bottom: 1px solid var(--border); }
+.sb-symbol { font-size: 28px; }
+.sb-title { font-family: var(--font-display); font-weight: 700; font-size: 15px; margin: 8px 0 4px; line-height: 1.3; }
+.sb-subtitle { font-family: var(--font-mono); font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.sb-cross { display: none; position: absolute; top: 20px; right: 16px; background: none; border: none; color: var(--text-muted); font-size: 20px; cursor: pointer; width: 32px; height: 32px; }
+#sb-nav { flex: 1; overflow-y: auto; padding: 12px 0; }
+.sb-group-label { font-family: var(--font-mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); padding: 14px 20px 6px; opacity: 0.6; }
+.sb-link { display: flex; align-items: center; gap: 10px; padding: 10px 20px 10px 18px; color: var(--text-muted); text-decoration: none; font-size: 13.5px; border-left: 3px solid transparent; transition: all 0.18s; cursor: pointer; min-height: 44px; }
+.sb-link:hover { color: var(--text); background: rgba(var(--accent-rgb),0.05); border-left-color: var(--text-muted); }
+.sb-link.active { color: var(--accent); border-left-color: var(--accent); background: rgba(var(--accent-rgb),0.1); font-weight: 700; }
+.sb-icon { flex-shrink: 0; }
+.sb-link-text { flex: 1; }
+.sb-section-num { font-family: var(--font-mono); font-size: 10px; opacity: 0.5; }
+.sb-time { font-family: var(--font-mono); font-size: 9px; color: var(--text-muted); margin-left: 4px; opacity: 0.6; white-space: nowrap; }
+.sb-footer { padding: 14px 20px; font-size: 10px; color: var(--text-muted); border-top: 1px solid var(--border); opacity: 0.7; }
+#sb-overlay { display: block; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 199; opacity: 0; transition: opacity 0.3s; pointer-events: none; }
+#sb-overlay.visible { opacity: 1; pointer-events: auto; }
+
+/* ============ TOPBAR ============ */
+#topbar { position: fixed; top: 4px; left: 280px; right: 0; height: 56px; background: var(--bg-card); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 28px; z-index: 90; gap: 12px; }
+#menu-btn { display: none; align-items: center; justify-content: center; width: 40px; height: 40px; background: none; border: 1px solid var(--border); border-radius: 10px; color: var(--text); cursor: pointer; flex-shrink: 0; }
+#topbar-title { font-family: var(--font-mono); font-size: 12px; color: var(--text-muted); flex: 1; min-width: 0; }
+.topbar-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.topbar-icon-btn { display: flex; align-items: center; gap: 6px; width: 40px; height: 40px; justify-content: center; background: none; border: 1px solid var(--border); border-radius: 10px; color: var(--text-muted); cursor: pointer; min-height: 44px; }
+.topbar-icon-btn:hover { color: var(--text); border-color: var(--accent2); }
+#main { padding-top: 64px; margin-left: 280px; }
+@media print { #main { padding-top: 0; } }
+
+/* Search */
+#search-wrap { position: relative; }
+#search-input { background: var(--bg); border: 1px solid var(--border); border-radius: 20px; color: var(--text); padding: 8px 36px 8px 14px; font-size: 13px; min-height: 36px; width: 220px; }
+.search-icon { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); opacity: 0.5; pointer-events: none; }
+#search-results { position: absolute; top: calc(100% + 6px); left: 0; right: 0; background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; max-height: 320px; overflow-y: auto; opacity: 0; pointer-events: none; transform: translateY(-6px); transition: opacity 0.15s, transform 0.15s; z-index: 300; }
+#search-results.visible { opacity: 1; pointer-events: auto; transform: translateY(0); }
+.search-result-item { padding: 10px 14px; font-size: 13px; color: var(--text-muted); cursor: pointer; border-bottom: 1px solid var(--border); }
+.search-result-item:last-child { border-bottom: none; }
+.search-result-item:hover, .search-result-item.active { background: rgba(var(--accent-rgb),0.08); color: var(--text); }
+
+/* Heart */
+.heart-btn .heart-icon { width: 14px; height: 14px; stroke: currentColor; stroke-width: 2; fill: none; transition: fill 0.15s, stroke 0.15s, transform 0.15s; }
+.heart-btn[aria-pressed="true"] .heart-icon { fill: var(--accent); stroke: var(--accent); }
+.heart-btn.pulsing .heart-icon { animation: heart-pulse 0.32s ease; }
+@keyframes heart-pulse { 0%{transform:scale(1);} 40%{transform:scale(1.35);} 100%{transform:scale(1);} }
+.heart-closing-card { max-width: 480px; margin: 48px auto 64px; padding: 32px 28px; text-align: center; border: 1px solid var(--border); border-radius: 16px; background: var(--bg-card); }
+.heart-closing-text { font-family: var(--font-mono); font-size: 13px; color: var(--text-muted); margin: 0 0 16px; }
+.heart-btn-large { display: inline-flex; align-items: center; gap: 10px; background: rgba(var(--accent-rgb),0.08); border: 1px solid rgba(var(--accent-rgb),0.3); border-radius: 24px; padding: 12px 24px; font-family: var(--font-mono); font-size: 14px; color: var(--accent); cursor: pointer; }
+.heart-btn-large .heart-icon { width: 18px; height: 18px; }
+.heart-btn-large[aria-pressed="true"] { background: rgba(var(--accent-rgb),0.16); }
+
+/* Theme toggle */
+#theme-toggle { font-size: 16px; }
+
+/* Overflow menu */
+#topbar-more-wrap { display: contents; }
+#topbar-more-menu { display: contents; }
+#topbar-more-btn { display: none; }
+.listen-label, .print-label, .share-label { margin-left: 2px; }
+
+/* Share toast */
+.share-toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%) translateY(12px); background: var(--bg2); border: 1px solid rgba(var(--accent-rgb),0.3); color: var(--text); font-family: var(--font-mono); font-size: 12px; padding: 10px 18px; border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,0.4); opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; z-index: 500; }
+.share-toast.visible { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ============ HERO ============ */
+.hero { position: relative; padding: 64px 24px 56px; text-align: center; overflow: hidden; }
+.hero::before { content:''; position:absolute; inset:0; background: radial-gradient(ellipse at 50% 0%, rgba(var(--accent-rgb),0.14) 0%, transparent 70%); pointer-events:none; }
+.hero::after { content:''; position:absolute; inset:0; background-image: radial-gradient(circle, rgba(255,255,255,0.025) 1px, transparent 1px); background-size: 24px 24px; pointer-events:none; }
+.hero-eyebrow { font-family: var(--font-mono); font-size: 12px; color: var(--accent2); text-transform: uppercase; letter-spacing: 0.12em; position: relative; }
+.hero h1 { font-size: clamp(2rem, 5vw, 3.2rem); margin: 16px 0 12px; text-shadow: 0 0 60px rgba(var(--accent-rgb),0.35); position: relative; }
+.hero-tagline { font-size: 1.1rem; color: var(--text-muted); font-style: italic; max-width: 640px; margin: 0 auto; position: relative; }
+.hero-meta { margin: 16px 0 20px; display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; position: relative; }
+.read-time-pill { font-family: var(--font-mono); font-size: 11px; color: var(--accent); background: rgba(var(--accent-rgb),0.1); border: 1px solid rgba(var(--accent-rgb),0.3); border-radius: 20px; padding: 4px 14px; letter-spacing: 0.08em; text-transform: uppercase; }
+.hero-intro { max-width: 640px; margin: 0 auto; position: relative; color: var(--text); }
+
+/* ============ SECTIONS ============ */
+.section-inner { max-width: 760px; margin: 0 auto; padding: 64px 24px; }
+.section-label { font-family: var(--font-mono); font-size: 12px; color: var(--accent2); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 10px; }
+section h2 { font-size: clamp(1.5rem, 3.5vw, 2.1rem); margin: 0 0 24px; }
+
+/* Pull-quote / stat break */
+.pull-quote { border-left: 4px solid var(--accent); background: rgba(var(--accent-rgb),0.06); border-radius: 0 12px 12px 0; padding: 20px 24px; margin: 28px 0; font-family: var(--font-display); font-size: 1.2rem; font-weight: 600; color: var(--text); }
+.stat-card { border: 1px solid var(--border); background: var(--bg-card); border-radius: 12px; padding: 20px 24px; margin: 28px 0; }
+.stat-card .stat-num { font-family: var(--font-display); font-size: 2rem; color: var(--accent2); font-weight: 700; }
+.misconception-callout { border: 1px solid var(--accent3); border-left: 4px solid var(--accent3); background: rgba(var(--accent3-rgb),0.06); border-radius: 0 12px 12px 0; padding: 16px 20px; margin: 24px 0; font-size: 14.5px; }
+.misconception-callout strong { color: var(--accent3); }
+
+/* Section quote */
+.section-quote { position: relative; margin: 32px 0 8px; padding: 20px 24px 20px 28px; border-left: 4px solid var(--accent2); background: rgba(var(--accent2-rgb),0.06); border-radius: 0 12px 12px 0; }
+.quote-mark { width: 24px; height: 24px; fill: var(--accent2); opacity: 0.35; margin-bottom: 8px; }
+.quote-text { font-style: italic; font-size: 1.02rem; line-height: 1.6; margin: 0 0 8px; }
+.quote-attribution { font-style: normal; font-size: 0.88rem; color: var(--text-muted); font-weight: 600; }
+
+/* Tactic cards (Section 03 accordion) */
+.tactic-grid { display: flex; flex-direction: column; gap: 12px; margin: 24px 0; }
+.tactic-card { cursor: pointer; padding: 16px 20px; min-height: 56px; border: 1px solid var(--border); border-radius: 14px; background: var(--bg-card); }
+.tactic-card:focus-visible { outline: 2px solid var(--accent2); outline-offset: 2px; }
+.tactic-header { pointer-events: none; display: flex; align-items: center; gap: 12px; }
+.tactic-tag { font-family: var(--font-mono); font-size: 10px; color: var(--accent2); background: rgba(var(--accent2-rgb),0.1); border-radius: 10px; padding: 3px 9px; flex-shrink: 0; }
+.tactic-header h3 { flex: 1; margin: 0; font-size: 16px; }
+.tactic-chevron { transition: transform 0.2s; color: var(--text-muted); }
+.tactic-card.open .tactic-chevron { transform: rotate(180deg); }
+.tactic-body { max-height: 0; overflow: hidden; transition: max-height 0.3s ease, padding 0.2s ease; padding: 0; font-size: 14.5px; color: var(--text-muted); }
+.tactic-card.open .tactic-body { max-height: 600px; padding: 12px 0 0; }
+.tactic-body strong { color: var(--text); }
+.anchor-pulse { animation: anchor-flash 1.2s ease; }
+@keyframes anchor-flash { 0%,100%{box-shadow:none;} 30%{box-shadow:0 0 0 3px rgba(var(--accent2-rgb),0.4);} }
+
+/* Concept cards Section 04 */
+.concept-flow { display: flex; flex-direction: column; gap: 10px; margin: 24px 0; }
+.concept-card { border: 1px solid var(--border); background: var(--bg-card); border-radius: 12px; padding: 16px 18px; font-size: 14.5px; }
+.concept-card .cc-label { font-family: var(--font-mono); font-size: 11px; color: var(--accent); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+.concept-arrow { text-align: center; color: var(--text-muted); font-size: 13px; }
+.chart-wrap { margin: 28px 0; background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
+.chart-wrap canvas { height: 300px !important; }
+
+/* Action grid Section 05 */
+.action-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; margin: 24px 0; }
+.action-card { border: 1px solid var(--border); background: var(--bg-card); border-radius: 14px; padding: 18px 20px; }
+.action-icon { font-size: 20px; }
+.action-title { font-weight: 700; margin: 8px 0 6px; font-size: 15px; }
+.action-desc { font-size: 13.5px; color: var(--text-muted); margin-bottom: 8px; }
+.applies-to-tag { display: inline-block; font-family: var(--font-mono); font-size: 10px; color: var(--accent2); background: rgba(var(--accent2-rgb),0.1); border: 1px solid rgba(var(--accent2-rgb),0.3); border-radius: 12px; padding: 3px 10px; margin-top: 4px; letter-spacing: 0.04em; text-decoration: none; cursor: pointer; }
+.applies-to-tag:hover { background: rgba(var(--accent2-rgb),0.2); border-color: var(--accent2); }
+.checklist-box { margin-top: 24px; border: 1px solid var(--accent); border-radius: 14px; padding: 18px 20px; background: rgba(var(--accent-rgb),0.05); }
+.checklist-box h4 { margin: 0 0 10px; font-size: 14px; color: var(--accent); }
+.checklist-box ul { margin: 0; padding-left: 18px; font-size: 13.5px; color: var(--text-muted); }
+
+/* Benefits & Consequences Section 06 */
+.bc-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin: 24px 0; }
+.bc-col { border-radius: 14px; padding: 20px 22px; border-top: 3px solid; }
+.bc-col.benefits { background: rgba(var(--green-rgb),0.06); border-top-color: var(--green); }
+.bc-col.consequences { background: rgba(var(--accent-rgb),0.06); border-top-color: var(--accent); }
+.bc-col h4 { margin: 0 0 14px; font-size: 14px; text-transform: uppercase; letter-spacing: 0.06em; font-family: var(--font-mono); }
+.bc-item { display: flex; gap: 10px; margin-bottom: 14px; font-size: 13.5px; }
+.bc-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; margin-top: 6px; }
+.bc-col.benefits .bc-dot { background: var(--green); }
+.bc-col.consequences .bc-dot { background: var(--accent); }
+.bc-item strong { display: block; color: var(--text); margin-bottom: 2px; }
+
+/* Narrative Section 07 */
+.story-scene { margin: 36px 0; }
+.scene-setup { font-size: 13.5px; color: var(--text-muted); font-style: italic; margin-bottom: 16px; }
+.scene-block { border-radius: 16px; padding: 18px 20px; margin-bottom: 14px; }
+.scene-block.wrong { background: rgba(var(--accent2-rgb),0.06); border: 1px solid rgba(var(--accent2-rgb),0.28); border-left: 4px solid var(--accent2); }
+.scene-block.right { background: rgba(var(--green-rgb),0.06); border: 1px solid rgba(var(--green-rgb),0.28); border-left: 4px solid var(--green); }
+.scene-label { font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 12px; }
+.scene-label.wrong-label { color: var(--accent2); }
+.scene-label.right-label { color: var(--green); }
+.dialogue-line { margin: 0 0 10px; font-size: 14px; line-height: 1.55; }
+.dialogue-line:last-child { margin-bottom: 0; }
+.dialogue-line .speaker { font-weight: 700; color: var(--text); margin-right: 4px; }
+.scene-note { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 13px; color: var(--text-muted); }
+.scene-note strong { color: var(--text); }
+.scene-tags { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* Story cards Section 08 */
+.story-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; margin: 24px 0; }
+.story-card { border: 1px solid var(--border); background: var(--bg-card); border-radius: 16px; padding: 20px 22px; transition: transform 0.15s, border-color 0.15s; }
+.story-card:hover { transform: translateY(-3px); border-color: var(--accent); }
+.story-card-header { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.story-avatar { font-size: 24px; }
+.story-name { font-family: var(--font-display); font-weight: 700; font-size: 16px; }
+.story-trait { font-family: var(--font-mono); font-size: 10px; color: var(--accent); background: rgba(var(--accent-rgb),0.1); border-radius: 10px; padding: 3px 8px; margin-left: auto; }
+.story-hook { font-size: 13.5px; color: var(--text-muted); margin-bottom: 4px; }
+.story-toggle { background: none; border: none; cursor: pointer; font-family: var(--font-mono); font-size: 12px; color: var(--accent); padding: 8px 0; text-align: left; min-height: 44px; }
+.story-full { max-height: 0; overflow: hidden; transition: max-height 0.3s ease, padding 0.2s ease; font-size: 14px; color: var(--text-muted); }
+.story-full.open { max-height: 2000px; padding-top: 4px; }
+.chart-source { font-family: var(--font-mono); font-size: 10px; color: var(--text-muted); margin-top: 8px; opacity: 0.7; }
+
+/* Micro-check */
+.micro-check { margin: 28px 0; padding: 16px 18px; border: 1px solid var(--border); border-radius: 12px; background: rgba(var(--accent2-rgb),0.04); }
+.micro-check-label { font-family: var(--font-mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent2); margin: 0 0 8px; }
+.micro-check-q { font-size: 14px; font-weight: 600; margin: 0 0 12px; }
+.micro-check-options { display: flex; flex-direction: column; gap: 8px; }
+.micro-check-option { text-align: left; background: var(--bg); border: 1px solid var(--border); color: var(--text); border-radius: 10px; padding: 10px 14px; min-height: 40px; cursor: pointer; font-size: 13.5px; }
+.micro-check-option:disabled { cursor: default; }
+.micro-check-option.correct { border-color: var(--green); color: var(--green); }
+.micro-check-option.selected.wrong { border-color: var(--accent); color: var(--accent); }
+
+/* Pretest */
+.pretest-card { margin: 0 auto 40px; max-width: 640px; padding: 24px 24px 8px; border: 1px solid var(--border); border-radius: 16px; background: var(--bg-card); }
+.pretest-label { font-family: var(--font-mono); font-size: 11px; color: var(--accent2); text-transform: uppercase; margin-bottom: 6px; }
+.pretest-note { font-size: 12.5px; color: var(--text-muted); margin-bottom: 16px; }
+
+/* Quiz */
+#quiz-progress-bar { display: flex; align-items: center; gap: 10px; font-family: var(--font-mono); font-size: 13px; color: var(--text-muted); margin-bottom: 20px; }
+#quiz-score-display { color: var(--accent); font-weight: 600; }
+.quiz-progress-sep { opacity: 0.5; }
+.quiz-card { padding: 32px 28px; border-radius: 20px; background: var(--bg-card); border: 1px solid var(--border); }
+.quiz-q-text { font-family: var(--font-display); font-weight: 700; font-size: 20px; line-height: 1.3; margin: 0 0 24px; }
+.quiz-options { display: flex; flex-direction: column; gap: 14px; }
+.quiz-option { text-align: left; background: var(--bg); border: 1px solid var(--border); color: var(--text); border-radius: 14px; padding: 16px 18px; min-height: 44px; cursor: pointer; font-size: 15px; }
+.quiz-option:hover:not(:disabled) { border-color: var(--accent2); }
+.quiz-option:disabled { cursor: default; }
+.quiz-option.correct { border-color: var(--green); color: var(--green); }
+.quiz-option.selected.wrong { border-color: var(--accent); color: var(--accent); }
+#quiz-nav { display: flex; justify-content: space-between; gap: 12px; margin-top: 24px; }
+.quiz-nav-btn { font-family: var(--font-mono); font-size: 14px; font-weight: 600; border-radius: 12px; padding: 14px 28px; cursor: pointer; min-height: 44px; background: none; border: 1px solid var(--border); color: var(--text-muted); }
+.quiz-nav-btn[disabled] { opacity: 0.35; cursor: not-allowed; }
+.quiz-nav-btn-primary { background: var(--accent2); border-color: var(--accent2); color: #0a0d14; }
+.quiz-nav-btn-primary[disabled] { background: rgba(var(--accent2-rgb),0.35); border-color: transparent; color: rgba(0,0,0,0.4); }
+.quiz-complete { margin-top: 32px; padding: 28px 24px; border-radius: 14px; background: linear-gradient(135deg, rgba(var(--accent-rgb),0.12), rgba(var(--accent2-rgb),0.12)); border: 1px solid rgba(var(--accent-rgb),0.3); text-align: center; }
+.quiz-complete-score { font-family: var(--font-display); font-size: 28px; color: var(--accent); margin-bottom: 8px; }
+#quiz-complete-message { color: var(--text-muted); margin-bottom: 4px; }
+.growth-line { font-family: var(--font-mono); font-size: 12.5px; color: var(--accent3); margin-bottom: 14px; }
+.quiz-review-list { display: flex; flex-direction: column; gap: 14px; margin: 16px 0; text-align: left; }
+.quiz-review-item { padding: 12px 14px; border: 1px solid rgba(var(--accent2-rgb),0.25); border-radius: 8px; }
+.quiz-review-link { display: block; font-family: var(--font-mono); font-size: 12px; color: var(--accent2); text-decoration: none; cursor: pointer; margin-bottom: 6px; }
+.quiz-review-link:hover { text-decoration: underline; }
+.quiz-review-your-answer { margin: 0 0 4px; font-size: 13.5px; color: var(--accent); }
+.quiz-review-correct-answer { margin: 0 0 8px; font-size: 13.5px; color: var(--green); }
+.quiz-review-explanation { margin: 0; color: var(--text-muted); font-size: 14px; line-height: 1.5; }
+.quiz-retake-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.quiz-retake-btn { font-family: var(--font-mono); font-size: 12px; background: none; border: 1px solid var(--accent); color: var(--accent); border-radius: 20px; padding: 8px 18px; cursor: pointer; min-height: 44px; }
+.reset-progress-btn { font-family: var(--font-mono); font-size: 12px; background: none; border: 1px solid var(--border); color: var(--text-muted); border-radius: 20px; padding: 8px 18px; cursor: pointer; min-height: 44px; }
+.quiz-export-toolbar { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
+.quiz-export-btn { font-family: var(--font-mono); font-size: 13px; font-weight: 600; background: none; border: 1px solid var(--border); color: var(--text-muted); border-radius: 20px; padding: 10px 20px; cursor: pointer; min-height: 44px; }
+.quiz-export-btn:hover:not(:disabled) { border-color: var(--accent2); color: var(--accent2); }
+.quiz-export-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+/* Summary banner Section 09 */
+.summary-banner { background: linear-gradient(135deg, rgba(var(--accent-rgb),0.14), rgba(var(--accent2-rgb),0.14)); border: 1px solid rgba(var(--accent-rgb),0.3); border-radius: 20px; padding: 40px 32px; text-align: center; }
+.summary-sentence { font-family: var(--font-display); font-size: clamp(1.3rem, 3.5vw, 1.7rem); font-weight: 700; color: var(--accent); line-height: 1.45; margin: 0 0 14px; }
+.summary-action { font-size: 13.5px; color: var(--text-muted); font-family: var(--font-mono); }
+
+/* Disclaimer Section 11 */
+.disclaimer-card { border: 1px solid var(--border); background: var(--bg-card); border-radius: 14px; padding: 22px 24px; font-size: 14px; color: var(--text-muted); }
+.disclaimer-card h4 { color: var(--text); margin: 18px 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.05em; font-family: var(--font-mono); }
+.disclaimer-card ul { padding-left: 18px; margin: 0; }
+.disclaimer-card li { margin-bottom: 8px; }
+
+/* Verbatim Section 12 */
+#section-12 .section-inner { max-width: 720px; }
+.verbatim-notice { background: var(--bg-card); border: 1px solid var(--accent2); border-left: 4px solid var(--accent2); border-radius: 0 10px 10px 0; padding: 14px 18px; font-size: 13px; color: var(--text-muted); margin-bottom: 36px; }
+.verbatim-body { font-size: 16px; line-height: 1.85; }
+.verbatim-body h3 { font-family: var(--font-display); font-size: 21px; color: var(--accent); margin: 44px 0 16px; padding-top: 20px; border-top: 1px solid var(--border); }
+.verbatim-body h3:first-child { border-top: none; padding-top: 0; margin-top: 0; }
+.verbatim-body p { margin: 0 0 14px; }
+.verbatim-body .vb-quote { color: var(--accent2); font-style: italic; }
+.verbatim-body .vb-divider { border: none; border-top: 1px dashed var(--border); margin: 36px 0; }
+.verbatim-body pre { white-space: pre-wrap; font-family: var(--font-mono); font-size: 13.5px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; color: var(--text-muted); }
+
+/* Back to top */
+#back-to-top { position: fixed; bottom: 24px; right: 24px; width: 46px; height: 46px; border-radius: 50%; background: var(--accent); color: #0a0d14; border: none; font-size: 18px; cursor: pointer; display: none; align-items: center; justify-content: center; z-index: 150; box-shadow: 0 6px 18px rgba(0,0,0,0.3); }
+#back-to-top.visible { display: flex; }
+
+/* ============ MOBILE ============ */
+@media (max-width: 860px) {
+  #sidebar { transform: translateX(-100%); z-index: 250; }
+  #sidebar.open { transform: translateX(0); }
+  #topbar { left: 0; top: 4px; padding: 0 14px; }
+  #main { margin-left: 0; }
+  #menu-btn { display: flex; }
+  .sb-cross { display: block; }
+  #search-input { width: 160px; }
+  #topbar-more-btn { display: flex; }
+  #topbar-more-wrap { display: block; position: relative; }
+  #topbar-more-menu { display: none; position: absolute; top: calc(100% + 8px); right: 0; flex-direction: column; gap: 4px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; padding: 6px; box-shadow: 0 8px 24px rgba(0,0,0,0.4); z-index: 200; min-width: 190px; }
+  #topbar-more-menu.open { display: flex; }
+  #topbar-more-menu .topbar-icon-btn { width: 100%; justify-content: flex-start; }
+  h1, .hero h1 { font-size: clamp(1.6rem, 6vw, 2.2rem); }
+  h2 { font-size: clamp(1.3rem, 5vw, 1.7rem); }
+  body, p { font-size: 1rem; line-height: 1.6; }
+  #topbar-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40vw; }
+  canvas { height: 260px !important; }
+  .quiz-options, .story-grid, .action-grid { grid-template-columns: 1fr; }
+  .bc-cols { grid-template-columns: 1fr; }
+  .section-inner, .container { padding-left: 16px; padding-right: 16px; }
+  .sb-link, #menu-btn, .sb-cross, .quiz-option, .tactic-card, .story-toggle, .search-icon, #theme-toggle { min-height: 44px; }
+}
+@media (max-width: 480px) {
+  #topbar-title { display: none; }
+  #search-input { width: 40vw; }
+}
+@media print {
+  #sidebar, #topbar, #reading-bar, #back-to-top, #sb-overlay, .heart-closing-card, #heart-toggle-top, #topbar-more-wrap { display: none !important; }
+  #main { margin-left: 0; padding-top: 0; }
+  body { background: #fff; color: #000; }
+  :root { --bg:#fff; --text:#000; --bg-card:#f5f5f5; }
+}
+</style>
+</head>
+<body>
+
+<div id="reading-bar"><div id="reading-bar-fill"></div></div>
+
+<div id="sb-overlay"></div>
+<nav id="sidebar">
+  <button class="sb-cross" id="sb-close" aria-label="Close sidebar menu">✕</button>
+  <div class="sb-header">
+    <div class="sb-symbol" aria-hidden="true">🪜</div>
+    <div class="sb-title">Work → Full Automation Ladder</div>
+    <div class="sb-subtitle">Technical / Engineering Guide</div>
+  </div>
+  <div id="sb-nav">
+    <div class="sb-group-label">Core Content</div>
+    <a class="sb-link" href="#section-01" data-section-id="section-01"><span class="sb-icon">💡</span><span class="sb-link-text">Why This Matters</span><span class="sb-section-num">01</span><span class="sb-time" id="time-section-01"></span></a>
+    <a class="sb-link" href="#section-02" data-section-id="section-02"><span class="sb-icon">📘</span><span class="sb-link-text">What Is It</span><span class="sb-section-num">02</span><span class="sb-time" id="time-section-02"></span></a>
+    <a class="sb-link" href="#section-03" data-section-id="section-03"><span class="sb-icon">🧱</span><span class="sb-link-text">Core Framework</span><span class="sb-section-num">03</span><span class="sb-time" id="time-section-03"></span></a>
+    <a class="sb-link" href="#section-04" data-section-id="section-04"><span class="sb-icon">⚙️</span><span class="sb-link-text">Deep Mechanics</span><span class="sb-section-num">04</span><span class="sb-time" id="time-section-04"></span></a>
+    <a class="sb-link" href="#section-05" data-section-id="section-05"><span class="sb-icon">🛠️</span><span class="sb-link-text">How to Apply</span><span class="sb-section-num">05</span><span class="sb-time" id="time-section-05"></span></a>
+    <a class="sb-link" href="#section-06" data-section-id="section-06"><span class="sb-icon">⚖️</span><span class="sb-link-text">Benefits &amp; Consequences</span><span class="sb-section-num">06</span><span class="sb-time" id="time-section-06"></span></a>
+    <a class="sb-link" href="#section-07" data-section-id="section-07"><span class="sb-icon">🎭</span><span class="sb-link-text">Narrative Examples</span><span class="sb-section-num">07</span><span class="sb-time" id="time-section-07"></span></a>
+    <a class="sb-link" href="#section-08" data-section-id="section-08"><span class="sb-icon">🌍</span><span class="sb-link-text">Real-World Examples</span><span class="sb-section-num">08</span><span class="sb-time" id="time-section-08"></span></a>
+    <a class="sb-link" href="#section-09" data-section-id="section-09"><span class="sb-icon">🎯</span><span class="sb-link-text">One-Sentence Summary</span><span class="sb-section-num">09</span><span class="sb-time" id="time-section-09"></span></a>
+    <a class="sb-link" href="#section-10" data-section-id="section-10"><span class="sb-icon">📝</span><span class="sb-link-text">Quiz</span><span class="sb-section-num">10</span><span class="sb-time" id="time-section-10"></span></a>
+    <a class="sb-link" href="#section-11" data-section-id="section-11"><span class="sb-icon">📚</span><span class="sb-link-text">Disclaimer &amp; Sources</span><span class="sb-section-num">11</span><span class="sb-time" id="time-section-11"></span></a>
+    <div class="sb-group-label">Reference</div>
+    <a class="sb-link" href="#section-12" data-section-id="section-12"><span class="sb-icon">📄</span><span class="sb-link-text">Full Original Text</span><span class="sb-section-num">12</span><span class="sb-time" id="time-section-12"></span></a>
+  </div>
+  <div class="sb-footer">Source: Adrian's original notes on work automation maturity</div>
+</nav>
+
+<header id="topbar">
+  <button id="menu-btn" aria-label="Open sidebar menu">☰</button>
+  <span id="topbar-title">Introduction</span>
+  <div class="topbar-actions">
+    <div id="search-wrap">
+      <input type="text" id="search-input" placeholder="Search guide…" autocomplete="off">
+      <span class="search-icon" aria-hidden="true">🔍</span>
+      <div id="search-results" role="listbox"></div>
+    </div>
+    <button id="heart-toggle-top" class="topbar-icon-btn heart-btn" aria-label="Heart this guide" aria-pressed="false" title="Heart this guide">
+      <svg class="heart-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.7-4.35-9.3-8.1C.6 9.9 1.8 6 5.1 5c2-.6 3.9.2 5 1.8L12 8.5l1.9-1.7c1.1-1.6 3-2.4 5-1.8 3.3 1 4.5 4.9 2.4 7.9C18.7 16.65 12 21 12 21Z"/></svg>
+    </button>
+    <button id="theme-toggle" class="topbar-icon-btn" aria-label="Toggle light and dark theme" aria-pressed="false" title="Toggle theme">🌙</button>
+    <div id="topbar-more-wrap">
+      <button id="topbar-more-btn" class="topbar-icon-btn" aria-label="More actions" aria-haspopup="true" aria-expanded="false" title="More">
+        <span aria-hidden="true">⋯</span>
+      </button>
+      <div id="topbar-more-menu">
+        <button id="listen-toggle" class="topbar-icon-btn" aria-label="Listen to this guide aloud" aria-pressed="false" title="Listen aloud">
+          <span class="listen-icon" aria-hidden="true">🔊</span><span class="listen-label">Listen</span>
+        </button>
+        <button id="print-pdf-btn" class="topbar-icon-btn" aria-label="Print or save this guide as a PDF" title="Print / Save as PDF">
+          <span aria-hidden="true">🖨️</span><span class="print-label">Print</span>
+        </button>
+        <button id="share-btn" class="topbar-icon-btn" aria-label="Share this guide" title="Share">
+          <span aria-hidden="true">🔗</span><span class="share-label">Share</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</header>
+<div id="share-toast" class="share-toast" role="status" aria-live="polite"></div>
+
+<main id="main">
+  <div class="hero">
+    <div class="hero-eyebrow">Interactive Guide</div>
+    <h1>The Work → Full Automation Ladder</h1>
+    <p class="hero-tagline" id="hero-tagline">Real automation isn't a leap to AI — it's a ladder you climb one verified step at a time.</p>
+    <div class="hero-meta"><span class="read-time-pill" id="total-read-time">⏱ Calculating...</span></div>
+    <p class="hero-intro">Most automation efforts fail because they start with the tool instead of the work. This guide breaks down the practical staircase from fully manual tasks to genuinely autonomous systems — the same one engineers use to turn a messy piping request into a system that plans, executes, checks its own work, and only asks a human when it's genuinely stuck.</p>
+  </div>
+
+  <div class="section-inner">
+    <div class="pretest-card">
+      <div class="pretest-label">Quick Gut-Check</div>
+      <p class="pretest-note">No pressure — just a quick starting point. These are the first 3 questions of the quiz at the end. Answer once; you'll see how much changed by the time you finish.</p>
+      <div id="pretest-viewport"></div>
+    </div>
+  </div>
+
+  <!-- ===================== SECTION 01 ===================== -->
+  <section id="section-01" aria-labelledby="s01-h">
+    <div class="section-inner">
+      <div class="section-label">Section 01</div>
+      <h2 id="s01-h">Why This Matters</h2>
+      <p>Here's the expensive mistake almost every team makes: they spot a repetitive task, feel the pain of doing it by hand, and jump straight to "let's build an AI agent for this." It feels efficient. It almost never is.</p>
+      <p>Skipping the ladder doesn't just slow a project down — it actively creates risk. An AI agent bolted onto a process nobody has bothered to standardize inherits every inconsistency, every undocumented exception, and every tribal-knowledge shortcut that made the manual version work in the first place. The agent can't tell the difference between "this is how we've always done it" and "this is actually correct." It just does what it's told, fast, and at scale.</p>
+      <div class="pull-quote">A system that can act but can't check its own work isn't autonomous — it's a fast way to generate expensive mistakes.</div>
+      <p>Think of it like handing your car keys to a new driver who's never had a lesson, just because they're eager and available. Speed without judgment doesn't save you time — it just moves the crash further down the road, and makes it bigger. The teams that get real value from automation aren't the ones with the fanciest AI. They're the ones who understood their own work well enough to hand it off safely, one verified step at a time.</p>
+      <p>This matters most in engineering environments — CAD design, piping specifications, documentation pipelines — where a single unverified automated decision can ripple into a costly rework, a failed inspection, or a safety issue. The ladder exists precisely to prevent that: it forces you to prove a step is reliable before you remove the human who used to catch the mistake.</p>
+      <p>There's also a quieter cost that rarely shows up on a project timeline: trust. The first time an unverified automated system ships a wrong answer, people stop trusting it — and they go back to double-checking everything by hand, which is often slower than the manual process you started with. That's the real tragedy of skipping steps. It's not just that the shortcut fails once. It's that the failure poisons the well for every future attempt at automating that same task, because now the team remembers what happened last time someone got impatient.</p>
+      <p>None of this means automation itself is risky. A script that reliably renames files, or a rule that reliably picks the right material grade, carries almost none of this danger — because those steps are narrow, well understood, and easy to verify by eye. The risk climbs specifically at the rungs where the system starts making judgment calls it used to leave to a person. That's exactly where this guide asks you to slow down and prove the step works before removing the safety net underneath it.</p>
+      <div class="micro-check" data-check-id="section-01-mc1">
+        <p class="micro-check-label">Quick Check</p>
+        <p class="micro-check-q">What's the risk of jumping straight from "manual work" to "build an AI agent"?</p>
+        <div class="micro-check-options">
+          <button class="micro-check-option" data-option-id="a">It's usually too slow to build</button>
+          <button class="micro-check-option" data-correct="true" data-option-id="b">The agent inherits every unfixed inconsistency in the process</button>
+          <button class="micro-check-option" data-option-id="c">AI agents can't be used for engineering work</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== SECTION 02 ===================== -->
+  <section id="section-02" aria-labelledby="s02-h">
+    <div class="section-inner">
+      <div class="section-label">Section 02</div>
+      <h2 id="s02-h">What Is the Automation Ladder?</h2>
+      <p>The Work → Full Automation Ladder is a staged path that describes how much a system can be trusted to remember, decide, execute, verify, and recover on its own — without a human catching its mistakes. Each rung up the ladder hands the system one more of those five responsibilities.</p>
+      <p>At the bottom, a person does everything: reads the request, does the work, checks it themselves. At the top, the system understands a request, plans the work, executes it, verifies its own output, corrects itself if something's off, and only escalates to a human when it's genuinely outside its confidence. Most people picture "automation" as a single switch — off or on. It's really a staircase with about a dozen steps, and most valuable systems sit somewhere in the middle, not at the very top.</p>
+      <p>A common misconception is that "AI-powered" and "fully automated" mean the same thing. They don't. An AI-assisted step still has a human reviewing its output before anything happens; a fully autonomous step has proven, through repeated verified success, that it doesn't need that review anymore. Confusing the two is exactly what leads teams to skip rungs and get burned — see Section 01.</p>
+      <p>It also helps to know what the ladder is not. It isn't a checklist you tick off once and forget — a system can slide back down a rung if the underlying process changes and nobody updates the rules or the SOP behind it. And it isn't a race to the top: plenty of genuinely valuable automation projects stop at "Scripted" or "Rule-Based" because that's exactly as far as the task needs to go. Reaching "Autonomous" for a task that doesn't need it just adds engineering effort and risk without adding real value. The point of naming each rung isn't to pressure every project toward full automation — it's to give you an honest, shared vocabulary for exactly how much trust a given system has actually earned.</p>
+      <div class="stat-card" data-source="Illustrative model derived from the guide's own framework, not an external statistic"><span class="stat-num">13</span> named stages sit between "fully manual" and "fully autonomous" in the simplified version of this ladder — most real systems only need to climb far enough to solve their actual problem, not all the way to the top.</div>
+      <div class="micro-check" data-check-id="section-02-mc1">
+        <p class="micro-check-label">Quick Check</p>
+        <p class="micro-check-q">Is "AI-powered" the same thing as "fully automated"?</p>
+        <div class="micro-check-options">
+          <button class="micro-check-option" data-option-id="a">Yes, they always mean the same thing</button>
+          <button class="micro-check-option" data-correct="true" data-option-id="b">No — AI-assisted still has a human review step; autonomous has proven it doesn't need one</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== SECTION 03 ===================== -->
+  <section id="section-03" aria-labelledby="s03-h">
+    <div class="section-inner">
+      <div class="section-label">Section 03</div>
+      <h2 id="s03-h">The Core Framework</h2>
+      <p>Here are the eight rungs that matter most in practice. Each one adds a new capability the system didn't have before — tap any card to see what it means and what it looks like in a real engineering workflow.</p>
+      <div class="tactic-grid">
+        <div class="tactic-card" id="comp-manual" tabindex="0" role="button" aria-expanded="false">
+          <div class="tactic-header"><span class="tactic-tag">Rung 1</span><h3>Manual</h3><span class="tactic-chevron" aria-hidden="true">⌄</span></div>
+          <div class="tactic-body"><strong>Why it matters:</strong> this is your honest starting point — you can't automate a process you haven't watched a human do first. <strong>What it is:</strong> a person reads the request, does the research, does the work, and checks it themselves, with no written procedure to follow. <strong>How it shows up:</strong> an engineer receives a piping request, reads the spec, opens the CAD tool, finds the right components, and builds the drawing from memory and habit.</div>
+        </div>
+        <div class="tactic-card" id="comp-standardized" tabindex="0" role="button" aria-expanded="false">
+          <div class="tactic-header"><span class="tactic-tag">Rungs 2–3</span><h3>Standardized &amp; Structured</h3><span class="tactic-chevron" aria-hidden="true">⌄</span></div>
+          <div class="tactic-body"><strong>Why it matters:</strong> nothing above this rung works if the process still lives only in someone's head. <strong>What it is:</strong> the work gets written down as a clear step-by-step procedure, and the loose request becomes structured data with named fields instead of a paragraph of prose. <strong>How it shows up:</strong> "Request → Gather info → Design → Select components → Check → Document → Submit" becomes an actual SOP, and the request becomes a table: Project ID, Pipe System, Diameter, Material, Pressure, Location.</div>
+        </div>
+        <div class="tactic-card" id="comp-scripted" tabindex="0" role="button" aria-expanded="false">
+          <div class="tactic-header"><span class="tactic-tag">Rungs 4–5</span><h3>Scripted &amp; Integrated</h3><span class="tactic-chevron" aria-hidden="true">⌄</span></div>
+          <div class="tactic-body"><strong>Why it matters:</strong> this is where the tedious, repetitive middle of the job stops eating a human's day. <strong>What it is:</strong> code (Python, AutoLISP, VBA) handles the mechanical steps, and separate tools start talking to each other instead of someone copy-pasting between them. <strong>How it shows up:</strong> a script creates the folder, names the files, and populates the Excel sheet; then a pipeline connects the database to Python to the CAD tool to the documentation, with no manual hand-off.</div>
+        </div>
+        <div class="tactic-card" id="comp-rule-based" tabindex="0" role="button" aria-expanded="false">
+          <div class="tactic-header"><span class="tactic-tag">Rung 6</span><h3>Rule-Based Decisions</h3><span class="tactic-chevron" aria-hidden="true">⌄</span></div>
+          <div class="tactic-body"><strong>Why it matters:</strong> once a decision is genuinely repeatable, forcing a human to keep making it manually just adds delay without adding judgment. <strong>What it is:</strong> the system now decides simple, well-understood cases on its own, using explicit if-this-then-that logic instead of a script that just moves data around. <strong>How it shows up:</strong> "Material is chosen based on the specification. Component is chosen based on diameter and pressure. Required checks are chosen based on project type" — all handled automatically for the standard cases.</div>
+        </div>
+        <div class="tactic-card" id="comp-ai-assisted" tabindex="0" role="button" aria-expanded="false">
+          <div class="tactic-header"><span class="tactic-tag">Rung 7</span><h3>AI-Assisted</h3><span class="tactic-chevron" aria-hidden="true">⌄</span></div>
+          <div class="tactic-body"><strong>Why it matters:</strong> this is the first rung where AI actually shows up — deliberately late, after the groundwork already exists. <strong>What it is:</strong> AI reads unstructured requests and extracts the structured fields a human used to type by hand, but a person still reviews the extraction before anything moves forward. <strong>How it shows up:</strong> AI reads "we need fire-fighting piping, 50A, per spec X" and fills in System, Pipe size, Material, and Specification — then the engineer checks it.</div>
+        </div>
+        <div class="tactic-card" id="comp-agent" tabindex="0" role="button" aria-expanded="false">
+          <div class="tactic-header"><span class="tactic-tag">Rung 8</span><h3>AI Agent</h3><span class="tactic-chevron" aria-hidden="true">⌄</span></div>
+          <div class="tactic-body"><strong>Why it matters:</strong> this is where the system stops waiting for step-by-step instructions and starts planning its own path to the goal. <strong>What it is:</strong> you give it an outcome, not a procedure, and it figures out which tools to call and in what order, then reports what it did. <strong>How it shows up:</strong> "Process this piping request per Project X standards" — the agent plans the operations, calls the right tools, generates the outputs, and hands back a report of what happened.</div>
+        </div>
+        <div class="tactic-card" id="comp-closed-loop" tabindex="0" role="button" aria-expanded="false">
+          <div class="tactic-header"><span class="tactic-tag">Rung 9</span><h3>Closed-Loop Verification</h3><span class="tactic-chevron" aria-hidden="true">⌄</span></div>
+          <div class="tactic-body"><strong>Why it matters:</strong> this single rung is what separates real autonomy from a very confident guess — see Section 01's warning about "automated risk generators." <strong>What it is:</strong> the system doesn't just say "done" — it checks its own output, finds errors, fixes them, and checks again before calling it finished. <strong>How it shows up:</strong> Generate → Validate → Find errors → Correct → Validate again → Submit, instead of Generate → Submit.</div>
+        </div>
+        <div class="tactic-card" id="comp-autonomous" tabindex="0" role="button" aria-expanded="false">
+          <div class="tactic-header"><span class="tactic-tag">Rung 10</span><h3>Autonomous</h3><span class="tactic-chevron" aria-hidden="true">⌄</span></div>
+          <div class="tactic-body"><strong>Why it matters:</strong> this is the actual finish line — not "no humans involved," but "humans only get pulled in where they add real value." <strong>What it is:</strong> for normal, in-bounds requests, the system understands, plans, designs, checks, corrects, documents, and submits entirely on its own — a human only steps in when the system flags a case as outside its own confidence boundary. <strong>How it shows up:</strong> "This case is outside the system's confidence — please review," instead of a human reviewing every single case by default.</div>
+        </div>
+      </div>
+      <div class="micro-check" data-check-id="section-03-mc1">
+        <p class="micro-check-label">Quick Check</p>
+        <p class="micro-check-q">What's the one rung that separates a real autonomous system from a confident guesser?</p>
+        <div class="micro-check-options">
+          <button class="micro-check-option" data-option-id="a">AI-Assisted</button>
+          <button class="micro-check-option" data-correct="true" data-option-id="b">Closed-Loop Verification</button>
+          <button class="micro-check-option" data-option-id="c">Scripted</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== SECTION 04 ===================== -->
+  <section id="section-04" aria-labelledby="s04-h">
+    <div class="section-inner">
+      <div class="section-label">Section 04</div>
+      <h2 id="s04-h">How It Works (Deep Mechanics)</h2>
+      <p>The rungs in Section 03 name the parts. This section is about how those parts actually chain together into one working loop — because a system doesn't become autonomous by adding AI, it becomes autonomous by closing a specific cause-and-effect cycle, every single time it runs.</p>
+      <div class="concept-flow">
+        <div class="concept-card"><div class="cc-label">Input → Understand</div>The request arrives, and the system turns it into something it can act on — structured fields, not a vague paragraph.</div>
+        <div class="concept-arrow">↓</div>
+        <div class="concept-card"><div class="cc-label">Plan → Execute</div>It decides the sequence of operations needed, then actually performs them using the tools it has access to.</div>
+        <div class="concept-arrow">↓</div>
+        <div class="concept-card"><div class="cc-label">Verify → Correct If Needed</div>This is the hinge of the whole loop: the system checks its own output against the original request and fixes what doesn't match, before anyone else sees it.</div>
+        <div class="concept-arrow">↓</div>
+        <div class="concept-card"><div class="cc-label">Approve / Escalate → Deliver → Learn</div>A confident result ships; an uncertain one gets flagged to a human. Either way, the outcome gets logged so the next run is a little better informed than this one.</div>
+      </div>
+      <p>Notice what's missing from that loop until Rung 9: nothing stops a system that's wrong from confidently shipping a wrong answer. That's the cause; the effect is exactly the risk described in Section 01. A system can pass every rung up through "Agent" and still fail the moment it matters, if nobody ever built the Verify step. This is why the ladder treats verification as its own separate rung instead of folding it into "Agent" — a system that plans and executes well but never checks itself is not more automated than one that checks itself carefully at a lower rung. It's just faster at being wrong.</p>
+      <p>The final piece of the loop — Log Result and Learn/Improve — is easy to skip and easy to underrate. Without it, every run is isolated: the system solves the same problem the same way a thousand times, learning nothing from the cases where a human had to step in. With it, each escalation becomes a data point the system (or the team maintaining it) can use to tighten the rules, expand the confidence boundary, and gradually need fewer human touches — which is the actual mechanism behind climbing from Agent to genuinely Autonomous, rather than just calling it autonomous and hoping.</p>
+      <div class="chart-wrap">
+        <canvas id="effort-chart" data-source="Illustrative model based on the guide's own ladder — not an external dataset" role="img" aria-label="Bar chart showing human involvement decreasing as ladder level rises"></canvas>
+        <div class="chart-source">Illustrative model — human involvement per rung, not measured data</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== SECTION 05 ===================== -->
+  <section id="section-05" aria-labelledby="s05-h">
+    <div class="section-inner">
+      <div class="section-label">Section 05</div>
+      <h2 id="s05-h">How to Apply It Daily</h2>
+      <p>Climbing the ladder isn't abstract — it's a sequence of concrete moves you can start today, on whatever repetitive task is currently eating your time.</p>
+      <div class="action-grid">
+        <div class="action-card"><div class="action-icon">🔍</div><div class="action-title">Map the manual process first</div><div class="action-desc">Before touching any tool, write down exactly what a person does today, step by step, including the parts nobody usually mentions.</div><a class="applies-to-tag" href="#comp-manual">↳ Applies: Manual</a></div>
+        <div class="action-card"><div class="action-icon">📋</div><div class="action-title">Write the SOP before you script</div><div class="action-desc">Turn the map into a numbered procedure and a structured request format — a table of fields, not a paragraph of prose.</div><a class="applies-to-tag" href="#comp-standardized">↳ Applies: Standardized &amp; Structured</a></div>
+        <div class="action-card"><div class="action-icon">⚙️</div><div class="action-title">Script only the repetitive middle</div><div class="action-desc">Automate the boring, mechanical steps first — file creation, naming, populating templates — and leave judgment calls with a human for now.</div><a class="applies-to-tag" href="#comp-scripted">↳ Applies: Scripted &amp; Integrated</a></div>
+        <div class="action-card"><div class="action-icon">📐</div><div class="action-title">Turn repeatable decisions into rules</div><div class="action-desc">Wherever the same input always produces the same choice, write that logic down explicitly instead of leaving it as tribal knowledge.</div><a class="applies-to-tag" href="#comp-rule-based">↳ Applies: Rule-Based Decisions</a></div>
+        <div class="action-card"><div class="action-icon">🤖</div><div class="action-title">Let AI draft, keep a human review gate</div><div class="action-desc">Have AI extract or draft the first pass on unstructured input, but require a human to confirm it before it moves downstream.</div><a class="applies-to-tag" href="#comp-ai-assisted">↳ Applies: AI-Assisted</a></div>
+        <div class="action-card"><div class="action-icon">🔁</div><div class="action-title">Add a verify-and-correct loop before removing the human</div><div class="action-desc">Don't remove the review gate until the system can catch and fix its own mistakes on its own — prove the loop closes before you trust it.</div><a class="applies-to-tag" href="#comp-closed-loop">↳ Applies: Closed-Loop Verification</a></div>
+      </div>
+      <div class="checklist-box">
+        <h4>Quick-Start Checklist</h4>
+        <ul>
+          <li>Write down today's manual process, unedited</li>
+          <li>Turn it into a numbered SOP + structured fields</li>
+          <li>Script the repetitive middle steps only</li>
+          <li>Convert repeatable decisions into explicit rules</li>
+          <li>Add AI drafting with a human review gate</li>
+          <li>Build the verify-and-correct loop before removing that gate</li>
+        </ul>
+      </div>
+      <p>One more habit worth building in: revisit the ladder for a given process every few months, not just once at the start. Requirements shift, edge cases show up that the original SOP never anticipated, and a rule that was safe last quarter can quietly become wrong this quarter if the underlying spec changed. Treat each rung as a claim you're making about the system — "this step is reliable enough that a human doesn't need to check it every time" — and re-verify that claim periodically instead of assuming it holds forever. A five-minute recheck now is always cheaper than discovering the claim was wrong after the system has been running unattended for months.</p>
+    </div>
+  </section>
+
+  <!-- ===================== SECTION 06 ===================== -->
+  <section id="section-06" aria-labelledby="s06-h">
+    <div class="section-inner">
+      <div class="section-label">Section 06</div>
+      <h2 id="s06-h">Benefits &amp; Consequences</h2>
+      <p>Climbing the ladder deliberately — versus skipping straight to the top — shapes what your automated systems actually become over time.</p>
+      <div class="bc-cols">
+        <div class="bc-col benefits">
+          <h4>Climb It Deliberately</h4>
+          <div class="bc-item"><span class="bc-dot"></span><div><strong>Trust compounds</strong>Each proven rung earns the right to remove more human review, so autonomy grows on solid ground instead of hope.</div></div>
+          <div class="bc-item"><span class="bc-dot"></span><div><strong>Failures stay small</strong>Problems surface at a lower, cheaper rung — a bad script is easier to fix than a bad autonomous decision already shipped.</div></div>
+          <div class="bc-item"><span class="bc-dot"></span><div><strong>The team actually understands the work</strong>Standardizing before automating forces real clarity about the process, which pays off even if you never fully automate it.</div></div>
+          <div class="bc-item"><span class="bc-dot"></span><div><strong>Systems can be handed off safely</strong>A documented, rule-based process can be picked up by a new engineer or a new tool without starting from scratch.</div></div>
+        </div>
+        <div class="bc-col consequences">
+          <h4>Skip Straight to AI</h4>
+          <div class="bc-item"><span class="bc-dot"></span><div><strong>You automate the mess</strong>Every inconsistency in the manual process gets baked into the agent, just faster and at greater scale.</div></div>
+          <div class="bc-item"><span class="bc-dot"></span><div><strong>Failures get expensive and hidden</strong>Without a verify step, wrong outputs look identical to right ones until someone downstream discovers the damage.</div></div>
+          <div class="bc-item"><span class="bc-dot"></span><div><strong>Trust erodes fast</strong>One bad autonomous decision and the whole team reverts to double-checking everything by hand — losing the time automation was supposed to save.</div></div>
+          <div class="bc-item"><span class="bc-dot"></span><div><strong>You end up with an "automated risk generator"</strong>A system that acts quickly but can't tell if it acted correctly is not a shortcut — it's a new source of expensive mistakes.</div></div>
+        </div>
+      </div>
+      <div class="micro-check" data-check-id="section-06-mc1">
+        <p class="micro-check-label">Quick Check</p>
+        <p class="micro-check-q">What's the main consequence of skipping the ladder and going straight to an AI agent?</p>
+        <div class="micro-check-options">
+          <button class="micro-check-option" data-correct="true" data-option-id="a">Every inconsistency in the manual process gets automated too</button>
+          <button class="micro-check-option" data-option-id="b">Nothing — AI fixes inconsistencies automatically</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== SECTION 07 ===================== -->
+  <section id="section-07" aria-labelledby="s07-h">
+    <div class="section-inner">
+      <div class="section-label">Section 07</div>
+      <h2 id="s07-h">Narrative Examples</h2>
+      <p>The ladder only means something once you hear it play out in an actual conversation. Here are three moments — each one a Wrong Way followed by a Right Way solving the exact same problem.</p>
+
+      <div class="story-scene">
+        <h3 style="font-size:1.05rem; margin-bottom:6px;">Scene 1 — The Piping Request (Engineering Office)</h3>
+        <p class="scene-setup">A design lead is tired of watching engineers manually process piping requests one by one and wants it fixed fast.</p>
+        <div class="scene-block wrong">
+          <div class="scene-label wrong-label">🚫 The Wrong Way</div>
+          <p class="dialogue-line"><span class="speaker">Lead:</span> "This request-processing thing is repetitive. Let's just build an AI agent to handle it end to end."</p>
+          <p class="dialogue-line" style="opacity:.75;"><em>Three weeks later, the agent submits a drawing using outdated material rules nobody had written down.</em></p>
+          <div class="scene-note"><strong>What went wrong:</strong> the agent inherited an undocumented shortcut that only worked because a human used to catch it before submission.</div>
+        </div>
+        <div class="scene-block right">
+          <div class="scene-label right-label">✅ The Right Way</div>
+          <p class="dialogue-line"><span class="speaker">Lead:</span> "Before we build anything — can you write down exactly how you process a request today, step by step?"</p>
+          <p class="dialogue-line" style="opacity:.75;"><em>The team turns the answer into an SOP and a structured request form before writing a single line of automation.</em></p>
+          <div class="scene-note"><strong>Why this works:</strong> standardizing first surfaces the hidden exceptions while a human can still catch them cheaply.
+            <div class="scene-tags"><a class="applies-to-tag" href="#comp-standardized">↳ Standardized &amp; Structured</a></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="story-scene">
+        <h3 style="font-size:1.05rem; margin-bottom:6px;">Scene 2 — The Household Budget (Family Moment)</h3>
+        <p class="scene-setup">Two siblings are splitting shared household expenses and want to stop doing the math by hand every month.</p>
+        <div class="scene-block wrong">
+          <div class="scene-label wrong-label">🚫 The Wrong Way</div>
+          <p class="dialogue-line"><span class="speaker">Sibling A:</span> "I found an AI budgeting app — let's just dump our bank statements in and let it sort everything."</p>
+          <p class="dialogue-line" style="opacity:.75;"><em>The app mislabels half the shared expenses because their categories were never agreed on.</em></p>
+          <div class="scene-note"><strong>What went wrong:</strong> there was no structured, agreed-on set of categories for the tool to sort into, so it guessed — badly.</div>
+        </div>
+        <div class="scene-block right">
+          <div class="scene-label right-label">✅ The Right Way</div>
+          <p class="dialogue-line"><span class="speaker">Sibling B:</span> "Let's first agree on five categories and write down which of us pays what, on paper, for one month."</p>
+          <p class="dialogue-line" style="opacity:.75;"><em>Once the categories hold up for a real month, they build a simple rule: "if merchant is X, category is Y."</em></p>
+          <div class="scene-note"><strong>Why this works:</strong> a repeatable decision only becomes a safe rule once it's been proven consistent by hand first.
+            <div class="scene-tags"><a class="applies-to-tag" href="#comp-rule-based">↳ Rule-Based Decisions</a></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="story-scene">
+        <h3 style="font-size:1.05rem; margin-bottom:6px;">Scene 3 — The Support Queue (Customer-Facing)</h3>
+        <p class="scene-setup">A support lead's AI agent has started closing tickets on its own, and a customer just complained about a wrong resolution.</p>
+        <div class="scene-block wrong">
+          <div class="scene-label wrong-label">🚫 The Wrong Way</div>
+          <p class="dialogue-line"><span class="speaker">Lead:</span> "The agent said it was done, so I marked the ticket resolved and moved on."</p>
+          <p class="dialogue-line" style="opacity:.75;"><em>The customer reopens the ticket a week later — the issue was never actually fixed.</em></p>
+          <div class="scene-note"><strong>What went wrong:</strong> "done" was taken at face value, with nothing checking whether the agent's action actually solved the problem.</div>
+        </div>
+        <div class="scene-block right">
+          <div class="scene-label right-label">✅ The Right Way</div>
+          <p class="dialogue-line"><span class="speaker">Lead:</span> "Before we close it — did the agent verify the fix actually worked, or did it just say it did?"</p>
+          <p class="dialogue-line" style="opacity:.75;"><em>They add a step: the agent re-checks the account state after acting, and only closes the ticket if the check passes.</em></p>
+          <div class="scene-note"><strong>Why this works:</strong> "done" only means something once the system has verified its own result, not just performed an action.
+            <div class="scene-tags"><a class="applies-to-tag" href="#comp-closed-loop">↳ Closed-Loop Verification</a></div>
+          </div>
+        </div>
+      </div>
+      <div class="micro-check" data-check-id="section-07-mc1">
+        <p class="micro-check-label">Quick Check</p>
+        <p class="micro-check-q">In Scene 3, what was missing before the ticket was marked resolved?</p>
+        <div class="micro-check-options">
+          <button class="micro-check-option" data-option-id="a">A faster agent</button>
+          <button class="micro-check-option" data-correct="true" data-option-id="b">A step where the agent verified its fix actually worked</button>
+          <button class="micro-check-option" data-option-id="c">A bigger support team</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== SECTION 08 ===================== -->
+  <section id="section-08" aria-labelledby="s08-h">
+    <div class="section-inner">
+      <div class="section-label">Section 08</div>
+      <h2 id="s08-h">Real-World Examples</h2>
+      <p>The ladder isn't a theoretical model — real organizations have climbed it deliberately, and their results show exactly why the verify step matters so much.</p>
+      <div class="story-grid">
+        <div class="story-card">
+          <div class="story-card-header"><span class="story-avatar" aria-hidden="true">🏭</span><span class="story-name">Toyota</span><span class="story-trait">CLOSED-LOOP CULTURE</span></div>
+          <p class="story-hook">A rope hanging above a car assembly line became one of the most influential verification systems in industrial history.</p>
+          <button class="story-toggle" aria-expanded="false">Read their story →</button>
+          <div class="story-full">Toyota's Production System built verification directly into the physical line itself, decades before "automation" meant software. The mechanism, called Jidoka, gave every worker — and eventually every machine — the right and responsibility to stop production the instant something looked wrong. Pulling the Andon cord halted the line, or the section of it affected, and pulled in a team leader to find the actual root cause rather than letting a defect quietly travel further down the process. Over time, Toyota pushed this further into "autonomation": machines themselves were engineered to detect an abnormality and stop automatically, the way an old automated loom would halt the instant a thread broke, rather than continuing to weave a flawed piece of fabric. That distinction matters for the ladder in this guide — a human pulling a cord is the rule-based, human-checked version of verification; a machine stopping itself on a sensed defect is much closer to Rung 9's closed loop, built directly into the equipment rather than bolted on afterward. The result, sustained across decades of manufacturing, is widely credited as a major reason Toyota became a global benchmark for quality: not because their line moved faster than everyone else's, but because it was willing to stop the instant something needed a second look, and because that stopping habit was treated as a feature of the system, not a failure of it. The lesson for any automation project is the same one Section 04 makes about the loop: speed without a working stop-and-check mechanism isn't really progress, it's just a faster way to ship the same defect.</div>
+        </div>
+        <div class="story-card">
+          <div class="story-card-header"><span class="story-avatar" aria-hidden="true">🚀</span><span class="story-name">SpaceX</span><span class="story-trait">AUTONOMOUS + SELF-CHECK</span></div>
+          <p class="story-hook">A rocket booster that lands itself on a floating drone ship at sea is Rung 10 of this ladder, built in hardware.</p>
+          <button class="story-toggle" aria-expanded="false">Read their story →</button>
+          <div class="story-full">Landing a used rocket booster back on Earth — instead of letting it fall into the ocean — required SpaceX to climb this exact ladder, in public, across several years of visible test flights. Early controlled-descent tests in the early-to-mid 2010s were explicitly about proving the system could sense its own state during descent and correct course in real time, not just fire an engine and hope. The first fully successful ground landing came in December 2015, and the first successful landing on an autonomous ocean-going drone ship followed in 2016 — a drone ship that itself has to autonomously hold a precise position at sea for the booster to land on. What makes this a Rung 9–10 example rather than just "impressive automation" is the verification layer underneath it: SpaceX's launch systems are built to automatically detect an out-of-tolerance reading and abort a launch before human controllers would even have time to react, exactly the kind of self-check the ladder in Section 04 describes as the hinge between acting and being trustworthy. Autonomy here didn't mean removing humans from the loop entirely — mission teams still monitor and can intervene — it meant the system could be trusted to handle the routine case (a normal descent and landing) entirely on its own, while flagging the genuinely abnormal case for a human, which is precisely how Rung 10 is defined in Section 03.</div>
+        </div>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="examples-chart" data-source="Illustrative maturity-rung placement based on the sourced facts above, not a published index" role="img" aria-label="Horizontal bar chart comparing ladder rung reached by Toyota and SpaceX"></canvas>
+        <div class="chart-source">Illustrative placement on this guide's own ladder — not a published external index</div>
+      </div>
+      <div class="micro-check" data-check-id="section-08-mc1">
+        <p class="micro-check-label">Quick Check</p>
+        <p class="micro-check-q">What made Toyota's Andon cord a verification system, not just a stop button?</p>
+        <div class="micro-check-options">
+          <button class="micro-check-option" data-correct="true" data-option-id="a">It pulled in a team leader to find and fix the actual root cause</button>
+          <button class="micro-check-option" data-option-id="b">It made the line run faster</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== SECTION 09 ===================== -->
+  <section id="section-09" aria-labelledby="s09-h">
+    <div class="section-inner">
+      <div class="section-label">Section 09</div>
+      <h2 id="s09-h">One-Sentence Summary</h2>
+      <div class="summary-banner">
+        <p class="summary-sentence">Real automation is a ladder you climb one verified step at a time, not a leap straight to AI — because a system that can act but can't check its own work isn't autonomous, it's just a faster way to be wrong.</p>
+        <p class="summary-action">Today's action: map your process by hand before you script or prompt anything.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== SECTION 10 — QUIZ ===================== -->
+  <section id="section-10" aria-labelledby="s10-h">
+    <div class="section-inner">
+      <div class="section-label">Section 10</div>
+      <h2 id="s10-h">15-Question Quiz</h2>
+      <p>Test what you've learned, one question at a time. Your score updates live below.</p>
+
+      <div id="quiz-stepper">
+        <div id="quiz-progress-bar">
+          <span id="quiz-progress-text">Question <span id="quiz-current-num">1</span> of 15</span>
+          <span class="quiz-progress-sep">·</span>
+          <span id="quiz-score-display">Score: <span id="quiz-score">0</span>/15</span>
+        </div>
+        <div id="quiz-card-viewport">
+
+          <div class="quiz-card" data-question="0" data-tests-id="section-01" data-tests-label="Why This Matters">
+            <p class="quiz-q-text">What's the main danger of jumping straight from manual work to "build an AI agent"?</p>
+            <div class="quiz-options">
+              <button class="quiz-option" data-option-id="a">It costs too much money</button>
+              <button class="quiz-option" data-correct="true" data-option-id="b">The agent inherits every unfixed inconsistency in the process</button>
+              <button class="quiz-option" data-option-id="c">It takes longer than doing it by hand</button>
+              <button class="quiz-option" data-option-id="d">AI agents cannot process engineering requests</button>
+            </div>
+            <div class="quiz-explanation" hidden>An AI agent copies whatever process it's given, including undocumented shortcuts and exceptions — a reader who picked "costs too much" is thinking about budget risk, which is real, but the deeper danger the guide describes is that unfixed inconsistencies get automated too, at greater speed and scale.</div>
+          </div>
+
+          <div class="quiz-card" data-question="1" data-tests-id="section-02" data-tests-label="What Is It">
+            <p class="quiz-q-text">Is "AI-powered" the same thing as "fully automated"?</p>
+            <div class="quiz-options">
+              <button class="quiz-option" data-correct="true" data-option-id="a">No — AI-assisted still has a human review step; autonomous has proven it doesn't need one</button>
+              <button class="quiz-option" data-option-id="b">Yes, both terms describe removing humans entirely</button>
+              <button class="quiz-option" data-option-id="c">Yes, any use of AI counts as full automation</button>
+              <button class="quiz-option" data-option-id="d">No — autonomous systems always use less AI than AI-assisted ones</button>
+            </div>
+            <div class="quiz-explanation" hidden>A reader who picked "any use of AI" is treating the presence of AI as the finish line — but the guide defines the finish line by proven, verified independence from human review, not by which technology is involved. An AI-assisted step and an autonomous step can use the exact same AI model; what differs is whether a human still checks the output.</div>
+          </div>
+
+          <div class="quiz-card" data-question="2" data-tests-id="section-03" data-tests-label="The Core Framework">
+            <p class="quiz-q-text">Which rung is what separates a truly autonomous system from a confident guesser?</p>
+            <div class="quiz-options">
+              <button class="quiz-option" data-option-id="a">AI-Assisted</button>
+              <button class="quiz-option" data-option-id="b">Scripted &amp; Integrated</button>
+              <button class="quiz-option" data-correct="true" data-option-id="c">Closed-Loop Verification</button>
+              <button class="quiz-option" data-option-id="d">Manual</button>
+            </div>
+            <div class="quiz-explanation" hidden>A reader who picked "AI-Assisted" is right that AI shows up there — but that rung still relies on a human to catch mistakes. Closed-Loop Verification is the rung where the system itself checks its own output and corrects errors, which is what actually earns the trust needed to remove the human.</div>
+          </div>
+
+          <div class="quiz-card" data-question="3" data-tests-id="comp-standardized" data-tests-label="Standardized & Structured">
+            <p class="quiz-q-text">A loose request written as a paragraph becomes a table with fields like Project ID, Diameter, and Material. Which rung does this describe?</p>
+            <div class="quiz-options">
+              <button class="quiz-option" data-option-id="a">Rule-Based Decisions</button>
+              <button class="quiz-option" data-correct="true" data-option-id="b">Standardized &amp; Structured</button>
+              <button class="quiz-option" data-option-id="c">AI Agent</button>
+              <button class="quiz-option" data-option-id="d">Autonomous</button>
+            </div>
+            <div class="quiz-explanation" hidden>Turning a free-text request into a structured table of named fields is exactly the "Structured" half of Standardized & Structured — Rule-Based Decisions comes later and is about the system choosing outcomes from those fields, not just organizing them.</div>
+          </div>
+
+          <div class="quiz-card" data-question="4" data-tests-id="comp-scripted" data-tests-label="Scripted & Integrated">
+            <p class="quiz-q-text">A script automatically creates folders, names files, and populates an Excel sheet. This is an example of which rung?</p>
+            <div class="quiz-options">
+              <button class="quiz-option" data-option-id="a">Rule-Based Decisions</button>
+              <button class="quiz-option" data-option-id="b">AI-Assisted</button>
+              <button class="quiz-option" data-option-id="c">Closed-Loop Verification</button>
+              <button class="quiz-option" data-correct="true" data-option-id="d">Scripted &amp; Integrated</button>
+            </div>
+            <div class="quiz-explanation" hidden>This is mechanical, repetitive work being handled by code — no judgment call is being made, which is the hallmark of Scripted & Integrated. Rule-Based Decisions is a step further: that's when the system starts choosing between outcomes, not just moving data.</div>
+          </div>
+
+          <div class="quiz-card" data-question="5" data-tests-id="comp-rule-based" data-tests-label="Rule-Based Decisions">
+            <p class="quiz-q-text">"Material is chosen automatically based on the specification" is an example of which rung?</p>
+            <div class="quiz-options">
+              <button class="quiz-option" data-option-id="a">Manual</button>
+              <button class="quiz-option" data-option-id="b">AI Agent</button>
+              <button class="quiz-option" data-correct="true" data-option-id="c">Rule-Based Decisions</button>
+              <button class="quiz-option" data-option-id="d">Standardized &amp; Structured</button>
+            </div>
+            <div class="quiz-explanation" hidden>This is explicit if-this-then-that logic deciding an outcome, which is Rule-Based Decisions. A reader who picked "AI Agent" is thinking of any smart-seeming decision as agentic — but an agent plans multi-step actions toward a goal, while this is a single fixed rule.</div>
+          </div>
+
+          <div class="quiz-card" data-question="6" data-tests-id="comp-ai-assisted" data-tests-label="AI-Assisted">
+            <p class="quiz-q-text">AI reads "we need fire-fighting piping, 50A" and fills in the structured fields, then an engineer checks it before anything proceeds. What rung is this?</p>
+            <div class="quiz-options">
+              <button class="quiz-option" data-option-id="a">AI Agent</button>
+              <button class="quiz-option" data-correct="true" data-option-id="b">AI-Assisted</button>
+              <button class="quiz-option" data-option-id="c">Autonomous</button>
+              <button class="quiz-option" data-option-id="d">Closed-Loop Verification</button>
+            </div>
+            <div class="quiz-explanation" hidden>The defining detail is "an engineer checks it before anything proceeds" — that human review gate is exactly what makes this AI-Assisted rather than Agent or Autonomous, both of which involve the system acting with less or no human review.</div>
+          </div>
+
+          <div class="quiz-card" data-question="7" data-tests-id="comp-agent" data-tests-label="AI Agent">
+            <p class="quiz-q-text">You give a system an outcome, not a step-by-step procedure, and it plans its own path, calls tools, and reports what it did. This describes which rung?</p>
+            <div class="quiz-options">
+              <button class="quiz-option" data-option-id="a">Rule-Based Decisions</button>
+              <button class="quiz-option" data-option-id="b">Scripted &amp; Integrated</button>
+              <button class="quiz-option" data-option-id="c">AI-Assisted</button>
+              <button class="quiz-option" data-correct="true" data-option-id="d">AI Agent</button>
+            </div>
+            <div class="quiz-explanation" hidden>Planning its own sequence of operations toward a goal, rather than following fixed rules or a pre-written script, is the defining trait of an Agent. AI-Assisted still centers on a human reviewing extracted data, not the system planning multi-step action on its own.</div>
+          </div>
+
+          <div class="quiz-card" data-question="8" data-tests-id="section-04" data-tests-label="Deep Mechanics">
+            <p class="quiz-q-text">In the "ultimate architecture" loop (Input → Understand → Plan → Execute → Verify...), what happens right after Verify?</p>
+            <div class="quiz-options">
+              <button class="quiz-option" data-option-id="a">The request is logged and ignored</button>
+              <button class="quiz-option" data-correct="true" data-option-id="b">Correct If Needed, then Approve/Escalate</button>
+              <button class="quiz-option" data-option-id="c">The system restarts from Input</button>
+              <button class="quiz-option" data-option-id="d">A human redoes the entire task manually</button>
+            </div>
+            <div class="quiz-explanation" hidden>After Verify, the loop moves to Correct If Needed — fixing anything that didn't check out — and then to Approve/Escalate, where a confident result ships and an uncertain one goes to a human. It doesn't restart from scratch or hand the whole task back to a person by default.</div>
+          </div>
+
+          <div class="quiz-card" data-question="9" data-tests-id="section-04" data-tests-label="Deep Mechanics">
+            <p class="quiz-q-text">Why does the guide treat Verification as its own separate rung instead of folding it into "Agent"?</p>
+            <div class="quiz-options">
+              <button class="quiz-option" data-option-id="a">Verification is too simple to need its own rung</button>
+              <button class="quiz-option" data-option-id="b">Agents are always more reliable than scripts</button>
+              <button class="quiz-option" data-correct="true" data-option-id="c">A system that plans and executes well can still fail if nothing checks its own output</button>
+              <button class="quiz-option" data-option-id="d">Verification only applies to Biblical or ethical topics</button>
+            </div>
+            <div class="quiz-explanation" hidden>An agent can plan and execute flawlessly and still be wrong about the outcome — planning ability says nothing about whether the result was actually correct. That's exactly why the guide keeps Closed-Loop Verification as its own rung: it's a distinct capability from planning and acting.</div>
+          </div>
+
+          <div class="quiz-card" data-question="10" data-tests-id="section-06" data-tests-label="Benefits & Consequences">
+            <p class="quiz-q-text">According to the guide, what's the actual definition of an "automated risk generator"?</p>
+            <div class="quiz-options">
+              <button class="quiz-option" data-option-id="a">A system that runs too slowly to be useful</button>
+              <button class="quiz-option" data-option-id="b">Any system that uses AI at all</button>
+              <button class="quiz-option" data-option-id="c">A system that requires too much human oversight</button>
+              <button class="quiz-option" data-correct="true" data-option-id="d">A system that can act but can't tell whether it acted correctly</button>
+            </div>
+            <div class="quiz-explanation" hidden>The guide is specific: the danger isn't speed or AI use by itself, it's a system doing something without any way to confirm the something was right. That gap between acting and verifying is exactly what makes it a risk generator rather than a genuine improvement.</div>
+          </div>
+
+          <div class="quiz-card" data-question="11" data-tests-id="section-06" data-tests-label="Benefits & Consequences">
+            <p class="quiz-q-text">What's one real benefit of climbing the ladder deliberately, rather than skipping to AI right away?</p>
+            <div class="quiz-options">
+              <button class="quiz-option" data-correct="true" data-option-id="a">Failures surface at a lower, cheaper rung instead of after they've already shipped</button>
+              <button class="quiz-option" data-option-id="b">It guarantees the system will never make a mistake</button>
+              <button class="quiz-option" data-option-id="c">It removes the need to ever write documentation</button>
+              <button class="quiz-option" data-option-id="d">It means AI is never needed at all</button>
+            </div>
+            <div class="quiz-explanation" hidden>Climbing deliberately doesn't guarantee zero mistakes — nothing does — but it does mean a mistake at the scripting rung is far cheaper and easier to catch than the same mistake shipped by an unverified autonomous system.</div>
+          </div>
+
+          <div class="quiz-card" data-question="12" data-tests-id="section-07" data-tests-label="Narrative Examples">
+            <p class="quiz-q-text">In Scene 3 (the support queue), what was actually missing before the ticket was marked resolved?</p>
+            <div class="quiz-options">
+              <button class="quiz-option" data-option-id="a">A bigger support team</button>
+              <button class="quiz-option" data-option-id="b">A faster AI model</button>
+              <button class="quiz-option" data-correct="true" data-option-id="c">A step where the agent verified the fix actually worked</button>
+              <button class="quiz-option" data-option-id="d">A customer satisfaction survey</button>
+            </div>
+            <div class="quiz-explanation" hidden>The ticket was closed because the agent said "done" — team size and model speed were never the issue. The fix was adding a re-check of the account state after acting, so "done" only gets used once it's actually verified.</div>
+          </div>
+
+          <div class="quiz-card" data-question="13" data-tests-id="section-08" data-tests-label="Real-World Examples">
+            <p class="quiz-q-text">What made Toyota's Andon cord a genuine verification mechanism, not just an emergency stop button?</p>
+            <div class="quiz-options">
+              <button class="quiz-option" data-option-id="a">It made the assembly line run faster overall</button>
+              <button class="quiz-option" data-correct="true" data-option-id="b">It pulled in a team leader to find and fix the actual root cause before the line resumed</button>
+              <button class="quiz-option" data-option-id="c">It replaced the need for any human workers</button>
+              <button class="quiz-option" data-option-id="d">It only applied to the final finished car, never mid-process</button>
+            </div>
+            <div class="quiz-explanation" hidden>The value wasn't the stop itself — it was what happened next: a team leader investigated and fixed the root cause before production resumed, which is the same "verify, then correct" pattern the guide's Closed-Loop rung describes.</div>
+          </div>
+
+          <div class="quiz-card" data-question="14" data-tests-id="section-08" data-tests-label="Real-World Examples">
+            <p class="quiz-q-text">What's the connection between SpaceX's automatic launch-abort systems and Rung 9 (Closed-Loop Verification)?</p>
+            <div class="quiz-options">
+              <button class="quiz-option" data-option-id="a">There isn't one — aborts are unrelated to verification</button>
+              <button class="quiz-option" data-option-id="b">Aborts only happen because of human error, never sensors</button>
+              <button class="quiz-option" data-option-id="c">Aborts happen at random to test the crew's response time</button>
+              <button class="quiz-option" data-correct="true" data-option-id="d">The system detects an out-of-tolerance reading and stops itself before a human could react</button>
+            </div>
+            <div class="quiz-explanation" hidden>An automatic abort triggered by a sensed abnormal reading — faster than a human controller could catch it — is exactly the self-check-and-correct pattern the guide describes at Rung 9: the system verifying its own state and acting on that check, not waiting for a person to notice first.</div>
+          </div>
+
+        </div>
+        <div id="quiz-nav">
+          <button id="quiz-prev-btn" class="quiz-nav-btn" disabled>Previous</button>
+          <button id="quiz-next-btn" class="quiz-nav-btn quiz-nav-btn-primary" disabled>Next</button>
+        </div>
+      </div>
+
+      <div id="quiz-complete" class="quiz-complete" hidden>
+        <div class="quiz-complete-score">Score: <span id="quiz-final-score">0 / 15</span></div>
+        <p id="growth-line" class="growth-line" hidden></p>
+        <p id="quiz-complete-message"></p>
+        <div id="quiz-review-list"></div>
+        <div class="quiz-retake-row">
+          <button id="quiz-retake-btn" class="quiz-retake-btn">↺ Retake Quiz</button>
+          <button id="reset-progress-btn" class="reset-progress-btn">Reset Progress</button>
+        </div>
+      </div>
+
+      <div id="quiz-export-toolbar" class="quiz-export-toolbar">
+        <button id="quiz-export-blank-btn" class="quiz-export-btn">📄 Export Blank Exam (.docx)</button>
+        <button id="quiz-export-results-btn" class="quiz-export-btn" disabled>📝 Export My Results (.docx)</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== SECTION 11 ===================== -->
+  <section id="section-11" aria-labelledby="s11-h">
+    <div class="section-inner">
+      <div class="section-label">Section 11</div>
+      <h2 id="s11-h">Disclaimer &amp; Sources</h2>
+      <div class="disclaimer-card">
+        <p>This guide is for educational purposes only, adapted from a set of original notes written by Adrian describing a work automation maturity model. The named-example sections (Toyota, SpaceX) were verified via web search at build time; ladder-level placements for those examples are this guide's own illustrative interpretation, not a published external ranking.</p>
+        <h4>Sources</h4>
+        <ul>
+          <li>Original framework text: Adrian's notes, "Work → Full Automation Ladder" (reproduced in full in Section 12).</li>
+          <li>Willis, John. "The Andon Cord." IT Revolution, 2023.</li>
+          <li>Toyota UK. "Andon — Toyota Production System guide."</li>
+          <li>Art of Lean. "Jidoka — TPS Encyclopedia."</li>
+          <li>Wikipedia. "Falcon 9 first-stage landing tests."</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <div class="heart-closing-card">
+    <p class="heart-closing-text">Did this guide help you?</p>
+    <button id="heart-toggle-bottom" class="heart-btn heart-btn-large" aria-label="Heart this guide" aria-pressed="false" title="Heart this guide">
+      <svg class="heart-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.7-4.35-9.3-8.1C.6 9.9 1.8 6 5.1 5c2-.6 3.9.2 5 1.8L12 8.5l1.9-1.7c1.1-1.6 3-2.4 5-1.8 3.3 1 4.5 4.9 2.4 7.9C18.7 16.65 12 21 12 21Z"/></svg>
+      <span>Heart this guide</span>
+    </button>
+  </div>
+
+  <!-- ===================== SECTION 12 — VERBATIM ===================== -->
+  <section id="section-12" aria-labelledby="s12-h">
+    <div class="section-inner">
+      <div class="section-label">Section 12</div>
+      <h2 id="s12-h">Full Original Text (Verbatim)</h2>
+      <div class="verbatim-notice">The content below is reproduced exactly as provided, in full and unedited — it is the original source text this guide was built from, kept here as a standalone reference alongside the rewritten guide above.</div>
+      <div class="verbatim-body">
+        <h3>Work → Full Automation Ladder</h3>
+        <p>Yes. A useful way to think about <strong>work automation</strong> is as a ladder: you don't jump directly from "manual work" to "AI agent that does everything." You progressively remove human effort and increase the system's ability to <strong>remember, decide, execute, verify, and recover</strong>.</p>
+        <p>Here is a practical <strong>Work → Full Automation Ladder</strong>:</p>
+        <h3>The important pattern</h3>
+        <p>The ladder can be simplified into this:</p>
+        <p>Manual → Standardized → Structured → Templated → Automated Tasks → Automated Workflow → Integrated Systems → Rule-Based Decisions → AI Assistance → AI Agents → Self-Verification → Autonomous → Full Automation</p>
+        <p>And there is an even simpler way to understand what is happening:</p>
+        <h3>The most important principle</h3>
+        <p>Don't start with AI. Start with understanding the work.</p>
+        <p>A common mistake is:</p>
+        <p class="vb-quote">"This task is repetitive. Let's build an AI agent."</p>
+        <p>A better progression is:</p>
+        <p class="vb-quote">Understand → Standardize → Measure → Structure → Simplify → Automate → Integrate → Add AI → Verify → Increase autonomy</p>
+        <p>For example, imagine a ship-design/piping workflow:</p>
+        <h3>Level 1 — Manual</h3>
+        <p>Engineer receives piping request → reads specification → opens CADMATIC → finds components → creates/modifies piping → checks drawing → creates documentation.</p>
+        <h3>Level 2 — Standardized</h3>
+        <p>You create a clear SOP:</p>
+        <p><code>Request → Information gathering → Design → Component selection → Checking → Documentation → Submission</code></p>
+        <h3>Level 3 — Structured</h3>
+        <p>The request becomes structured data:</p>
+        <p><code>Project ID | Pipe system | Diameter | Material | Pressure | Location | Specification | Status</code></p>
+        <h3>Level 4 — Scripted</h3>
+        <p>Python/AutoLISP/VBA handles repetitive operations such as:</p>
+        <p><code>Create folder → name files → generate standard information → populate Excel → prepare documents</code></p>
+        <h3>Level 5 — Integrated</h3>
+        <p>Instead of manually moving information:</p>
+        <p><code>Database → Python → CAD → Documentation → Database</code></p>
+        <h3>Level 6 — Rule-based</h3>
+        <p>The system can automatically determine:</p>
+        <p><code>Material → based on specification</code></p>
+        <p><code>Component → based on diameter/pressure</code></p>
+        <p><code>Required check → based on project type</code></p>
+        <h3>Level 7 — AI-assisted</h3>
+        <p>AI reads the engineering request and extracts:</p>
+        <p><code>System = Fire Fighting</code></p>
+        <p><code>Pipe = 50A</code></p>
+        <p><code>Material = ...</code></p>
+        <p><code>Specification = ...</code></p>
+        <p>Then the engineer reviews it.</p>
+        <h3>Level 8 — Agent</h3>
+        <p>You give the system:</p>
+        <p class="vb-quote">"Process this piping request according to Project X standards."</p>
+        <p>The agent plans the required operations, calls the appropriate tools, generates outputs, and reports what it did.</p>
+        <h3>Level 9 — Closed loop</h3>
+        <p>The agent doesn't simply say:</p>
+        <p class="vb-quote">"Done."</p>
+        <p>Instead:</p>
+        <p><code>Generate → Validate → Find errors → Correct → Validate again → Submit</code></p>
+        <h3>Level 10 — Autonomous</h3>
+        <p>For normal requests:</p>
+        <p><code>Request → Understand → Plan → Design → Check → Correct → Document → Submit</code></p>
+        <p>Human intervention happens only when:</p>
+        <p class="vb-quote">"This case is outside the system's confidence/boundaries. Please review."</p>
+        <h3>A very useful automation maturity test</h3>
+        <p>Before moving upward, ask these six questions:</p>
+        <p>1. Can the process be clearly described?<br>2. Can the inputs and outputs be defined?<br>3. Can success/failure be objectively determined?<br>4. Can repetitive decisions be converted into rules?<br>5. Can the software communicate with the required systems?<br>6. Can the system verify its own result?</p>
+        <p>If the answer is no, don't rush toward full autonomy.</p>
+        <p>The verification question is especially important.</p>
+        <p>A system that can do something but cannot determine whether it did it correctly is not truly autonomous—it is simply an automated risk generator.</p>
+        <h3>The ultimate architecture</h3>
+        <p>The mature version of an automated work system looks roughly like this:</p>
+        <pre>INPUT
+↓
+UNDERSTAND
+↓
+PLAN
+↓
+EXECUTE
+↓
+VERIFY
+↓
+CORRECT IF NEEDED
+↓
+APPROVE / ESCALATE
+↓
+DELIVER
+↓
+LOG RESULT
+↓
+LEARN / IMPROVE</pre>
+        <p>That is the path I'd recommend if the ultimate goal is full automation rather than merely adding AI to existing work.</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<button id="back-to-top" aria-label="Back to top">↑</button>
+
+<script>
+window.addEventListener('load', function() {
+
+  // ============ GUIDE_ID (self-deriving) ============
+  const GUIDE_ID = location.pathname.split('/').pop().replace(/\.html$/, '') || 'index';
+  function saveProgress(partial) {
+    try {
+      const existing = JSON.parse(localStorage.getItem(GUIDE_ID) || '{}');
+      localStorage.setItem(GUIDE_ID, JSON.stringify(Object.assign({}, existing, partial)));
+    } catch (e) {}
+  }
+  function loadProgress() {
+    try { return JSON.parse(localStorage.getItem(GUIDE_ID) || 'null'); } catch (e) { return null; }
+  }
+  function getOptionOrderMap() {
+    const p = loadProgress();
+    return (p && p.optionOrder) ? p.optionOrder : {};
+  }
+  function saveOptionOrder(checkId, order) {
+    const map = getOptionOrderMap();
+    map[checkId] = order;
+    saveProgress({ optionOrder: map });
+  }
+  function clearOptionOrderFor(prefixOrIds) {
+    const map = getOptionOrderMap();
+    prefixOrIds.forEach(function(id) { delete map[id]; });
+    saveProgress({ optionOrder: map });
+  }
+
+  // ============ SHUFFLE-ON-REOPEN ============
+  function shuffleArray(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+    }
+    return arr;
+  }
+  function applyOptionOrder(container, checkId, savedOrderMap) {
+    const saved = savedOrderMap[checkId];
+    const opts = Array.from(container.children);
+    if (saved && saved.length === opts.length) {
+      saved.forEach(function(optId) {
+        const el = opts.find(function(o) { return o.dataset.optionId === optId; });
+        if (el) container.appendChild(el);
+      });
+    } else {
+      shuffleArray(opts).forEach(function(el) { container.appendChild(el); });
+    }
+  }
+  const optionOrderMap = getOptionOrderMap();
+  document.querySelectorAll('.micro-check').forEach(function(block) {
+    applyOptionOrder(block.querySelector('.micro-check-options'), block.dataset.checkId, optionOrderMap);
+  });
+  document.querySelectorAll('.quiz-card').forEach(function(card) {
+    applyOptionOrder(card.querySelector('.quiz-options'), card.dataset.testsId + '-q' + card.dataset.question, optionOrderMap);
+  });
+
+  // ============ READING BAR ============
+  const fill = document.getElementById('reading-bar-fill');
+  function updateReadingBar() {
+    const scrolled = window.scrollY;
+    const total = document.documentElement.scrollHeight - window.innerHeight;
+    const pct = total > 0 ? Math.round((scrolled / total) * 100) : 0;
+    fill.style.width = pct + '%';
+  }
+  window.addEventListener('scroll', updateReadingBar);
+  updateReadingBar();
+
+  // ============ READ TIME ============
+  function calcReadTime(el) {
+    const words = (el.innerText || '').trim().split(/\s+/).filter(Boolean).length;
+    return Math.max(1, Math.round(words / 250));
+  }
+  const mainEl = document.getElementById('main');
+  if (mainEl) {
+    const totalMin = calcReadTime(mainEl);
+    const rtEl = document.getElementById('total-read-time');
+    if (rtEl) rtEl.textContent = '⏱ ~' + totalMin + ' min read';
+  }
+  document.querySelectorAll('section[id]').forEach(function(sec) {
+    const timeEl = document.getElementById('time-' + sec.id);
+    if (timeEl) timeEl.textContent = '~' + calcReadTime(sec) + 'm';
+  });
+
+  // ============ SIDEBAR OPEN/CLOSE ============
+  function openSidebar() {
+    document.getElementById('sidebar').classList.add('open');
+    document.getElementById('sb-overlay').classList.add('visible');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeSidebar() {
+    document.getElementById('sidebar').classList.remove('open');
+    document.getElementById('sb-overlay').classList.remove('visible');
+    document.body.style.overflow = '';
+  }
+  document.getElementById('sb-close').addEventListener('click', closeSidebar);
+  document.getElementById('sb-overlay').addEventListener('click', closeSidebar);
+  document.getElementById('menu-btn').addEventListener('click', openSidebar);
+
+  document.getElementById('sb-nav').addEventListener('click', function(e) {
+    const link = e.target.closest('a[href]');
+    if (!link) return;
+    const href = link.getAttribute('href');
+    if (href && href[0] === '#') {
+      e.preventDefault();
+      const target = document.getElementById(href.slice(1));
+      if (target) {
+        const offset = 64;
+        const top = target.getBoundingClientRect().top + window.pageYOffset - offset;
+        window.scrollTo({ top: top, behavior: 'smooth' });
+      }
+      if (window.innerWidth <= 860) closeSidebar();
+    }
+  });
+
+  // ============ SHARED OFFSET-SCROLL HELPER ============
+  function scrollToAnchor(id) {
+    const target = document.getElementById(id);
+    if (!target) return;
+    if (target.classList.contains('tactic-card') && !target.classList.contains('open')) {
+      target.classList.add('open');
+      target.setAttribute('aria-expanded', 'true');
+    }
+    const offset = 64;
+    const top = target.getBoundingClientRect().top + window.pageYOffset - offset;
+    window.scrollTo({ top: top, behavior: 'smooth' });
+    target.classList.add('anchor-pulse');
+    setTimeout(function() { target.classList.remove('anchor-pulse'); }, 1200);
+  }
+  document.body.addEventListener('click', function(e) {
+    const link = e.target.closest('a.applies-to-tag[href^="#"]');
+    if (!link) return;
+    e.preventDefault();
+    scrollToAnchor(link.getAttribute('href').slice(1));
+  });
+
+  // ============ TACTIC CARDS (Section 03 accordion) ============
+  function toggleTacticCard(card) {
+    const isOpen = card.classList.toggle('open');
+    card.setAttribute('aria-expanded', isOpen);
+  }
+  document.querySelectorAll('.tactic-card').forEach(function(card) {
+    card.addEventListener('click', function() { toggleTacticCard(card); });
+    card.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleTacticCard(card); }
+    });
+  });
+
+  // ============ STORY CARD TOGGLES (Section 08) ============
+  document.querySelectorAll('.story-toggle').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      const full = btn.nextElementSibling;
+      const isOpen = full.classList.toggle('open');
+      btn.setAttribute('aria-expanded', isOpen);
+      btn.textContent = isOpen ? '↑ Collapse' : 'Read their story →';
+    });
+  });
+
+  // ============ MICRO-RETRIEVAL CHECKS ============
+  document.querySelectorAll('.micro-check').forEach(function(block) {
+    const checkId = block.dataset.checkId;
+    block.addEventListener('click', function(e) {
+      const optBtn = e.target.closest('.micro-check-option');
+      if (!optBtn || optBtn.disabled) return;
+      const opts = Array.from(block.querySelectorAll('.micro-check-option'));
+      const correctOpt = block.querySelector('.micro-check-option[data-correct="true"]');
+      correctOpt.classList.add('correct');
+      const wasCorrect = optBtn === correctOpt;
+      if (!wasCorrect) optBtn.classList.add('selected', 'wrong');
+      opts.forEach(function(o) { o.disabled = true; });
+      saveOptionOrder(checkId, opts.map(function(o) { return o.dataset.optionId; }));
+    });
+  });
+
+  // ============ PRE-TEST (first 3 quiz questions) ============
+  const progressSaved = loadProgress();
+  const pretestViewport = document.getElementById('pretest-viewport');
+  const pretestAlreadyDone = progressSaved && typeof progressSaved.pretestScore === 'number';
+  if (pretestAlreadyDone) {
+    pretestViewport.innerHTML = '<p style="font-size:13px;color:var(--text-muted);">Baseline already recorded for this guide — see your growth comparison at the end of the quiz.</p>';
+  } else {
+    const quizCardsForPretest = Array.from(document.querySelectorAll('#quiz-card-viewport .quiz-card')).slice(0, 3);
+    let pretestCorrect = 0, pretestAnswered = 0;
+    quizCardsForPretest.forEach(function(sourceCard, idx) {
+      const wrap = document.createElement('div');
+      wrap.style.marginBottom = '20px';
+      const q = document.createElement('p');
+      q.className = 'micro-check-q';
+      q.textContent = sourceCard.querySelector('.quiz-q-text').textContent;
+      wrap.appendChild(q);
+      const optsWrap = document.createElement('div');
+      optsWrap.className = 'micro-check-options';
+      Array.from(sourceCard.querySelectorAll('.quiz-option')).forEach(function(opt) {
+        const b = document.createElement('button');
+        b.className = 'micro-check-option';
+        b.textContent = opt.textContent;
+        if (opt.dataset.correct === 'true') b.dataset.correct = 'true';
+        optsWrap.appendChild(b);
+      });
+      wrap.appendChild(optsWrap);
+      pretestViewport.appendChild(wrap);
+      optsWrap.addEventListener('click', function(e) {
+        const b = e.target.closest('.micro-check-option');
+        if (!b || b.disabled) return;
+        const correctB = optsWrap.querySelector('[data-correct="true"]');
+        correctB.classList.add('correct');
+        if (b === correctB) pretestCorrect++;
+        else b.classList.add('selected', 'wrong');
+        Array.from(optsWrap.children).forEach(function(o) { o.disabled = true; });
+        pretestAnswered++;
+        if (pretestAnswered === 3) saveProgress({ pretestScore: pretestCorrect });
+      });
+    });
+  }
+
+  // ============ CHART.JS ============
+  const effortCtx = document.getElementById('effort-chart');
+  if (effortCtx) {
+    new Chart(effortCtx, {
+      type: 'bar',
+      data: {
+        labels: ['Manual','Standardized','Scripted','Rule-Based','AI-Assisted','Agent','Closed-Loop','Autonomous'],
+        datasets: [{ label: 'Human involvement (illustrative %)', data: [100,85,60,40,30,20,10,5], backgroundColor: 'rgba(14,165,233,0.65)', borderRadius: 6 }]
+      },
+      options: {
+        indexAxis: 'y',
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { x: { ticks: { autoSkip: true, maxRotation: 45, minRotation: 0 }, max: 100 } }
+      }
+    });
+  }
+  const examplesCtx = document.getElementById('examples-chart');
+  if (examplesCtx) {
+    new Chart(examplesCtx, {
+      type: 'bar',
+      data: {
+        labels: ['Toyota (Jidoka / Andon)', 'SpaceX (Autonomous Landing)'],
+        datasets: [{ label: 'Approx. ladder rung reached (illustrative)', data: [9, 10], backgroundColor: ['rgba(129,140,248,0.7)','rgba(16,185,129,0.7)'], borderRadius: 6 }]
+      },
+      options: {
+        indexAxis: 'y',
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom' } },
+        scales: { x: { min: 0, max: 10, ticks: { autoSkip: true, maxRotation: 45 } } }
+      }
+    });
+  }
+
+  // ============ QUIZ ============
+  const quizCards = Array.from(document.querySelectorAll('#quiz-card-viewport .quiz-card'));
+  let quizCurrent = 0;
+  let answered = new Array(15).fill(null);
+  let selectedIndexes = new Array(15).fill(null);
+  let missed = new Array(15).fill(null);
+
+  function updateScoreDisplay() {
+    const correct = answered.filter(function(a) { return a === 'correct'; }).length;
+    document.getElementById('quiz-score').textContent = correct;
+  }
+  function renderQuizCard(i) {
+    quizCards.forEach(function(c, idx) { c.hidden = idx !== i; });
+    document.getElementById('quiz-current-num').textContent = i + 1;
+    document.getElementById('quiz-prev-btn').disabled = i === 0;
+    const card = quizCards[i];
+    const isAnswered = answered[i] !== null;
+    const nextBtn = document.getElementById('quiz-next-btn');
+    nextBtn.disabled = !isAnswered;
+    nextBtn.textContent = i === 14 ? 'Finish' : 'Next';
+    const opts = Array.from(card.querySelectorAll('.quiz-option'));
+    opts.forEach(function(o) { o.classList.remove('selected','correct','wrong'); o.disabled = isAnswered; });
+    if (isAnswered) {
+      card.querySelector('.quiz-option[data-correct="true"]').classList.add('correct');
+      const selIdx = selectedIndexes[i];
+      if (selIdx !== null && answered[i] === 'wrong') opts[selIdx].classList.add('selected','wrong');
+    }
+  }
+  function selectQuizOption(card, optBtn) {
+    const i = Number(card.dataset.question);
+    if (answered[i] !== null) return;
+    const opts = Array.from(card.querySelectorAll('.quiz-option'));
+    selectedIndexes[i] = opts.indexOf(optBtn);
+    const correctOpt = card.querySelector('.quiz-option[data-correct="true"]');
+    correctOpt.classList.add('correct');
+    if (optBtn === correctOpt) { answered[i] = 'correct'; missed[i] = null; }
+    else { optBtn.classList.add('selected','wrong'); answered[i] = 'wrong'; missed[i] = { id: card.dataset.testsId, label: card.dataset.testsLabel }; }
+    opts.forEach(function(o) { o.disabled = true; });
+    saveOptionOrder(card.dataset.testsId + '-q' + card.dataset.question, opts.map(function(o){return o.dataset.optionId;}));
+    updateScoreDisplay();
+    const nextBtn = document.getElementById('quiz-next-btn');
+    nextBtn.disabled = false;
+    nextBtn.textContent = i === 14 ? 'Finish' : 'Next';
+  }
+  document.getElementById('quiz-card-viewport').addEventListener('click', function(e) {
+    const optBtn = e.target.closest('.quiz-option');
+    if (!optBtn || optBtn.disabled) return;
+    selectQuizOption(optBtn.closest('.quiz-card'), optBtn);
+  });
+  document.getElementById('quiz-prev-btn').addEventListener('click', function() {
+    if (quizCurrent > 0) { quizCurrent--; renderQuizCard(quizCurrent); }
+  });
+  document.getElementById('quiz-next-btn').addEventListener('click', function() {
+    if (quizCurrent === 14) {
+      document.getElementById('quiz-stepper').hidden = true;
+      showQuizComplete(answered.filter(function(a){return a==='correct';}).length);
+      return;
+    }
+    quizCurrent++;
+    renderQuizCard(quizCurrent);
+  });
+  renderQuizCard(0);
+
+  function showQuizComplete(correct) {
+    document.getElementById('quiz-final-score').textContent = correct + ' / 15';
+    const msgEl = document.getElementById('quiz-complete-message');
+    const listEl = document.getElementById('quiz-review-list');
+    const growthEl = document.getElementById('growth-line');
+    listEl.innerHTML = '';
+    const p = loadProgress();
+    if (p && typeof p.pretestScore === 'number') {
+      const first3Correct = answered.slice(0,3).filter(function(a){return a==='correct';}).length;
+      growthEl.hidden = false;
+      if (p.pretestScore === first3Correct) {
+        growthEl.textContent = 'Questions 1–3: held steady at ' + first3Correct + '/3 (started at ' + p.pretestScore + '/3)';
+      } else {
+        growthEl.textContent = 'Questions 1–3: ' + p.pretestScore + '/3 before → ' + first3Correct + '/3 after';
+      }
+    } else {
+      growthEl.hidden = true;
+    }
+    if (correct === 15) {
+      msgEl.textContent = "Perfect score — you've got this one down.";
+    } else {
+      msgEl.textContent = "Here's what to revisit:";
+      missed.forEach(function(m, i) {
+        if (!m) return;
+        const card = quizCards[i];
+        const explanationText = card.querySelector('.quiz-explanation').textContent;
+        const yourOptBtn = card.querySelectorAll('.quiz-option')[selectedIndexes[i]];
+        const correctOptBtn = card.querySelector('.quiz-option[data-correct="true"]');
+        const item = document.createElement('div');
+        item.className = 'quiz-review-item';
+        const a = document.createElement('a');
+        a.className = 'quiz-review-link';
+        a.href = '#' + m.id;
+        a.textContent = 'Q' + (i+1) + ' — Review: ' + m.label + ' →';
+        const yourAns = document.createElement('p');
+        yourAns.className = 'quiz-review-your-answer';
+        yourAns.textContent = 'Your answer: ' + (yourOptBtn ? yourOptBtn.textContent : '—');
+        const correctAns = document.createElement('p');
+        correctAns.className = 'quiz-review-correct-answer';
+        correctAns.textContent = 'Correct answer: ' + correctOptBtn.textContent;
+        const exp = document.createElement('p');
+        exp.className = 'quiz-review-explanation';
+        exp.textContent = explanationText;
+        item.appendChild(a); item.appendChild(yourAns); item.appendChild(correctAns); item.appendChild(exp);
+        listEl.appendChild(item);
+      });
+    }
+    document.getElementById('quiz-complete').hidden = false;
+    document.getElementById('quiz-export-results-btn').disabled = false;
+    saveProgress({ quizCompleted: true, score: correct });
+  }
+  document.getElementById('quiz-review-list').addEventListener('click', function(e) {
+    const link = e.target.closest('a.quiz-review-link');
+    if (!link) return;
+    e.preventDefault();
+    scrollToAnchor(link.getAttribute('href').slice(1));
+  });
+  document.getElementById('quiz-retake-btn').addEventListener('click', function() {
+    quizCurrent = 0;
+    answered = new Array(15).fill(null);
+    selectedIndexes = new Array(15).fill(null);
+    missed = new Array(15).fill(null);
+    const idsToClear = quizCards.map(function(c) { return c.dataset.testsId + '-q' + c.dataset.question; });
+    clearOptionOrderFor(idsToClear);
+    quizCards.forEach(function(card) {
+      const optsContainer = card.querySelector('.quiz-options');
+      shuffleArray(Array.from(optsContainer.children)).forEach(function(el) { optsContainer.appendChild(el); });
+      card.querySelectorAll('.quiz-option').forEach(function(opt) { opt.classList.remove('selected','correct','wrong'); opt.disabled = false; });
+    });
+    document.getElementById('quiz-score').textContent = '0';
+    document.getElementById('quiz-complete').hidden = true;
+    document.getElementById('quiz-stepper').hidden = false;
+    document.getElementById('quiz-export-results-btn').disabled = true;
+    renderQuizCard(0);
+    scrollToAnchor('section-10');
+  });
+  document.getElementById('reset-progress-btn').addEventListener('click', function() {
+    try { localStorage.removeItem(GUIDE_ID); } catch (e) {}
+    document.getElementById('quiz-retake-btn').click();
+  });
+
+  // ============ QUIZ DOCX EXPORT ============
+  const docxLib = window.docx;
+  function slugifyTitle(str) { return str.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/(^-|-$)/g,''); }
+  function triggerDocxDownload(doc, filename) {
+    docxLib.Packer.toBlob(doc).then(function(blob) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); a.remove();
+      URL.revokeObjectURL(url);
+    });
+  }
+  function buildQuestionParagraphs(mode) {
+    const paras = [];
+    quizCards.forEach(function(card, i) {
+      const qText = card.querySelector('.quiz-q-text').textContent;
+      paras.push(new docxLib.Paragraph({ text: (i+1) + '. ' + qText, spacing: { before: 200, after: 80 } }));
+      const opts = Array.from(card.querySelectorAll('.quiz-option'));
+      opts.forEach(function(opt, idx) {
+        const letter = String.fromCharCode(65 + idx);
+        let line;
+        if (mode === 'results') {
+          const isCorrect = opt.dataset.correct === 'true';
+          const isSelected = selectedIndexes[i] === idx;
+          line = '     ' + letter + '.  ' + opt.textContent;
+          if (isSelected && isCorrect) line += '   ← Your answer (Correct)';
+          else if (isSelected && !isCorrect) line += '   ← Your answer (Incorrect)';
+          else if (isCorrect) line += '   ← Correct answer';
+        } else {
+          line = '     ☐ ' + letter + '.  ' + opt.textContent;
+        }
+        paras.push(new docxLib.Paragraph({ text: line, spacing: { after: 40 } }));
+      });
+      if (mode === 'results' && answered[i] === 'wrong') {
+        const explanationText = card.querySelector('.quiz-explanation').textContent;
+        paras.push(new docxLib.Paragraph({ text: 'Why: ' + explanationText, italics: true, spacing: { before: 40, after: 80 } }));
+      }
+    });
+    return paras;
+  }
+  function generateBlankExamDocx() {
+    const examParas = [
+      new docxLib.Paragraph({ text: document.title + ' — Exam', heading: docxLib.HeadingLevel.HEADING_1 }),
+      new docxLib.Paragraph({ text: 'Name: _____________________________   Date: ______________', spacing: { after: 300 } })
+    ].concat(buildQuestionParagraphs(null));
+    const keyParas = [
+      new docxLib.Paragraph({ children: [new docxLib.PageBreak()] }),
+      new docxLib.Paragraph({ text: 'Answer Key — Guide-Giver Copy Only', heading: docxLib.HeadingLevel.HEADING_1, spacing: { after: 200 } })
+    ];
+    quizCards.forEach(function(card, i) {
+      const opts = Array.from(card.querySelectorAll('.quiz-option'));
+      const correctIdx = opts.findIndex(function(o) { return o.dataset.correct === 'true'; });
+      const explanationText = card.querySelector('.quiz-explanation').textContent;
+      keyParas.push(new docxLib.Paragraph({ text: (i+1) + '.  ' + String.fromCharCode(65 + correctIdx), spacing: { before: 120, after: 20 } }));
+      keyParas.push(new docxLib.Paragraph({ text: explanationText, italics: true, spacing: { after: 20 } }));
+    });
+    const doc = new docxLib.Document({ sections: [{ children: examParas.concat(keyParas) }] });
+    triggerDocxDownload(doc, slugifyTitle(document.title) + '-exam.docx');
+  }
+  function generateResultsDocx() {
+    const correct = answered.filter(function(a) { return a === 'correct'; }).length;
+    const header = [
+      new docxLib.Paragraph({ text: document.title + ' — My Results', heading: docxLib.HeadingLevel.HEADING_1 }),
+      new docxLib.Paragraph({ text: 'Name: _____________________________   Date: ______________', spacing: { after: 100 } }),
+      new docxLib.Paragraph({ text: 'Score: ' + correct + ' / 15', spacing: { after: 300 } })
+    ];
+    const doc = new docxLib.Document({ sections: [{ children: header.concat(buildQuestionParagraphs('results')) }] });
+    const dateStr = new Date().toISOString().slice(0,10);
+    triggerDocxDownload(doc, slugifyTitle(document.title) + '-results-' + dateStr + '.docx');
+  }
+  document.getElementById('quiz-export-blank-btn').addEventListener('click', generateBlankExamDocx);
+  document.getElementById('quiz-export-results-btn').addEventListener('click', function() {
+    if (!this.disabled) generateResultsDocx();
+  });
+
+  // ============ SEARCH ============
+  const searchIndex = [
+    { id: 'section-01', label: 'Why This Matters', keywords: 'urgency cost risk generator' },
+    { id: 'section-02', label: 'What Is It', keywords: 'definition ladder maturity' },
+    { id: 'section-03', label: 'The Core Framework', keywords: 'rungs levels framework' },
+    { id: 'comp-manual', label: 'Manual (Core Framework)', keywords: 'rung 1' },
+    { id: 'comp-standardized', label: 'Standardized & Structured (Core Framework)', keywords: 'rung 2 3 sop' },
+    { id: 'comp-scripted', label: 'Scripted & Integrated (Core Framework)', keywords: 'rung 4 5 python script' },
+    { id: 'comp-rule-based', label: 'Rule-Based Decisions (Core Framework)', keywords: 'rung 6 logic' },
+    { id: 'comp-ai-assisted', label: 'AI-Assisted (Core Framework)', keywords: 'rung 7' },
+    { id: 'comp-agent', label: 'AI Agent (Core Framework)', keywords: 'rung 8' },
+    { id: 'comp-closed-loop', label: 'Closed-Loop Verification (Core Framework)', keywords: 'rung 9 verify correct' },
+    { id: 'comp-autonomous', label: 'Autonomous (Core Framework)', keywords: 'rung 10' },
+    { id: 'section-04', label: 'Deep Mechanics', keywords: 'loop understand plan execute verify' },
+    { id: 'section-05', label: 'How to Apply Daily', keywords: 'action steps checklist' },
+    { id: 'section-06', label: 'Benefits & Consequences', keywords: 'risk generator outcome' },
+    { id: 'section-07', label: 'Narrative Examples', keywords: 'dialogue scenes wrong right' },
+    { id: 'section-08', label: 'Real-World Examples', keywords: 'toyota spacex andon jidoka' },
+    { id: 'section-09', label: 'One-Sentence Summary', keywords: 'summary takeaway' },
+    { id: 'section-10', label: 'Quiz', keywords: '15 questions score' },
+    { id: 'section-11', label: 'Disclaimer & Sources', keywords: 'sources citations' },
+    { id: 'section-12', label: 'Full Original Text', keywords: 'verbatim original source' }
+  ];
+  const searchInput = document.getElementById('search-input');
+  const searchResults = document.getElementById('search-results');
+  let activeResultIndex = -1;
+  function renderResults(matches) {
+    searchResults.innerHTML = '';
+    activeResultIndex = -1;
+    if (matches.length === 0) { searchResults.classList.remove('visible'); return; }
+    matches.slice(0,8).forEach(function(m) {
+      const item = document.createElement('div');
+      item.className = 'search-result-item';
+      item.setAttribute('role','option');
+      item.dataset.targetId = m.id;
+      item.textContent = m.label;
+      searchResults.appendChild(item);
+    });
+    searchResults.classList.add('visible');
+  }
+  function closeSearch() { searchInput.value = ''; renderResults([]); }
+  function goToResult(id) { scrollToAnchor(id); closeSearch(); }
+  searchInput.addEventListener('input', function() {
+    const q = searchInput.value.trim().toLowerCase();
+    if (q.length === 0) { renderResults([]); return; }
+    renderResults(searchIndex.filter(function(entry) {
+      return entry.label.toLowerCase().includes(q) || entry.keywords.toLowerCase().includes(q);
+    }));
+  });
+  searchInput.addEventListener('keydown', function(e) {
+    const items = searchResults.querySelectorAll('.search-result-item');
+    if (e.key === 'ArrowDown') { e.preventDefault(); activeResultIndex = Math.min(activeResultIndex+1, items.length-1); items.forEach(function(item,i){item.classList.toggle('active', i===activeResultIndex);}); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); activeResultIndex = Math.max(activeResultIndex-1, 0); items.forEach(function(item,i){item.classList.toggle('active', i===activeResultIndex);}); }
+    else if (e.key === 'Enter') { e.preventDefault(); const t = items[activeResultIndex] || items[0]; if (t) goToResult(t.dataset.targetId); }
+    else if (e.key === 'Escape') { closeSearch(); }
+  });
+  searchResults.addEventListener('click', function(e) { const item = e.target.closest('.search-result-item'); if (item) goToResult(item.dataset.targetId); });
+  document.addEventListener('click', function(e) { if (!e.target.closest('#search-wrap')) closeSearch(); });
+
+  // ============ HEART / FAVORITE (Supabase) ============
+  (function() {
+    const SUPABASE_URL = "https://gtwqjkrkupkcpxafdepg.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_bYetZP5wIfGluCKzTjfcbg_O0FdpXwj";
+    const HEARTS_ENABLED = !!SUPABASE_URL && !!SUPABASE_ANON_KEY && !!window.supabase;
+    const sb = HEARTS_ENABLED ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+    const VOTER_KEY = "lol_voter_id_v1";
+    function getVoterId() {
+      try {
+        let id = localStorage.getItem(VOTER_KEY);
+        if (!id) { id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : ('v-' + Date.now() + '-' + Math.random().toString(16).slice(2)); localStorage.setItem(VOTER_KEY, id); }
+        return id;
+      } catch (e) { return 'v-' + Date.now(); }
+    }
+    function canonicalGuideUrl() {
+      let url = window.location.origin + window.location.pathname;
+      if (!url.endsWith('/')) url += '/';
+      return url;
+    }
+    if (!HEARTS_ENABLED) {
+      const t = document.getElementById('heart-toggle-top'); if (t) t.remove();
+      const c = document.querySelector('.heart-closing-card'); if (c) c.remove();
+      return;
+    }
+    const guideUrl = canonicalGuideUrl();
+    const voterId = getVoterId();
+    const buttons = [document.getElementById('heart-toggle-top'), document.getElementById('heart-toggle-bottom')].filter(Boolean);
+    let hearted = false;
+    function syncUI() {
+      buttons.forEach(function(btn) {
+        btn.setAttribute('aria-pressed', hearted ? 'true' : 'false');
+        btn.classList.add('pulsing');
+        setTimeout(function() { btn.classList.remove('pulsing'); }, 320);
+      });
+    }
+    sb.from('guide_hearts').select('guide_url').eq('guide_url', guideUrl).eq('voter_id', voterId).then(function(res) {
+      if (!res.error && res.data && res.data.length > 0) { hearted = true; buttons.forEach(function(btn){btn.setAttribute('aria-pressed','true');}); }
+    }).catch(function() {});
+    async function toggle() {
+      const nowActive = !hearted;
+      hearted = nowActive; syncUI();
+      try {
+        if (nowActive) {
+          const r = await sb.from('guide_hearts').insert({ guide_url: guideUrl, voter_id: voterId });
+          if (r.error && r.error.code !== '23505') throw r.error;
+        } else {
+          const r = await sb.from('guide_hearts').delete().eq('guide_url', guideUrl).eq('voter_id', voterId);
+          if (r.error) throw r.error;
+        }
+      } catch (err) { hearted = !nowActive; syncUI(); }
+    }
+    buttons.forEach(function(btn) { btn.addEventListener('click', toggle); });
+  })();
+
+  // ============ THEME TOGGLE ============
+  (function() {
+    const btn = document.getElementById('theme-toggle');
+    const THEME_KEY = 'guide_theme_v1';
+    function applyTheme(theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      btn.textContent = theme === 'dark' ? '🌙' : '☀️';
+      btn.setAttribute('aria-pressed', theme === 'light' ? 'true' : 'false');
+    }
+    let saved = null;
+    try { saved = localStorage.getItem(THEME_KEY); } catch (e) {}
+    if (saved) applyTheme(saved);
+    else {
+      const prefersLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
+      applyTheme(prefersLight ? 'light' : 'dark');
+    }
+    btn.addEventListener('click', function() {
+      const current = document.documentElement.getAttribute('data-theme');
+      const next = current === 'dark' ? 'light' : 'dark';
+      applyTheme(next);
+      try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
+    });
+  })();
+
+  // ============ LISTEN-ALOUD ============
+  (function() {
+    const btn = document.getElementById('listen-toggle');
+    if (!btn) return;
+    if (!('speechSynthesis' in window)) { btn.style.display = 'none'; return; }
+    const sections = Array.from(document.querySelectorAll('section[id]'));
+    let queue = [], queueIndex = 0, speaking = false;
+    function findCurrentSectionIndex() {
+      let idx = 0;
+      sections.forEach(function(sec, i) { if (sec.getBoundingClientRect().top <= 120) idx = i; });
+      return idx;
+    }
+    function speakNext() {
+      if (queueIndex >= queue.length) { stop(); return; }
+      const utter = new SpeechSynthesisUtterance(queue[queueIndex].innerText || '');
+      utter.rate = 1;
+      utter.onend = function() { if (!speaking) return; queueIndex++; speakNext(); };
+      speechSynthesis.speak(utter);
+    }
+    function start() {
+      speaking = true; btn.classList.add('speaking');
+      btn.querySelector('.listen-icon').textContent = '⏸';
+      btn.setAttribute('aria-pressed', 'true');
+      queue = sections.slice(findCurrentSectionIndex()); queueIndex = 0;
+      speakNext();
+    }
+    function stop() {
+      speaking = false; speechSynthesis.cancel();
+      btn.classList.remove('speaking');
+      btn.querySelector('.listen-icon').textContent = '🔊';
+      btn.setAttribute('aria-pressed', 'false');
+    }
+    btn.addEventListener('click', function() { speaking ? stop() : start(); });
+    document.body.addEventListener('click', function(e) { if (speaking && e.target.closest('a[href^="#"]')) stop(); });
+  })();
+
+  // ============ PRINT ============
+  document.getElementById('print-pdf-btn').addEventListener('click', function() { window.print(); });
+
+  // ============ SHARE ============
+  (function() {
+    const btn = document.getElementById('share-btn');
+    const toast = document.getElementById('share-toast');
+    if (!btn) return;
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.add('visible');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(function() { toast.classList.remove('visible'); }, 2400);
+    }
+    function getShareData() {
+      const title = document.title || 'Interactive Guide';
+      const taglineEl = document.getElementById('hero-tagline');
+      const text = taglineEl ? taglineEl.textContent.trim() : '';
+      const url = window.location.href;
+      return { title: title, text: text, url: url };
+    }
+    btn.addEventListener('click', async function() {
+      const data = getShareData();
+      if (navigator.share) {
+        try { await navigator.share(data); return; }
+        catch (err) { if (err && err.name === 'AbortError') return; }
+      }
+      const shareText = [data.title, data.text, data.url].filter(Boolean).join('\n');
+      try { await navigator.clipboard.writeText(shareText); showToast('Link copied to clipboard'); }
+      catch (err) {
+        const ta = document.createElement('textarea');
+        ta.value = shareText; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); showToast('Link copied to clipboard'); }
+        catch (err2) { showToast('Could not copy — copy the URL from the address bar'); }
+        document.body.removeChild(ta);
+      }
+    });
+  })();
+
+  // ============ OVERFLOW MENU ============
+  (function() {
+    const moreBtn = document.getElementById('topbar-more-btn');
+    const moreMenu = document.getElementById('topbar-more-menu');
+    if (!moreBtn || !moreMenu) return;
+    function closeMenu() { moreMenu.classList.remove('open'); moreBtn.setAttribute('aria-expanded','false'); }
+    function openMenu() { moreMenu.classList.add('open'); moreBtn.setAttribute('aria-expanded','true'); }
+    moreBtn.addEventListener('click', function(e) { e.stopPropagation(); moreMenu.classList.contains('open') ? closeMenu() : openMenu(); });
+    moreMenu.addEventListener('click', function(e) { if (e.target.closest('button')) closeMenu(); });
+    document.addEventListener('click', function(e) { if (!e.target.closest('#topbar-more-wrap')) closeMenu(); });
+    document.addEventListener('keydown', function(e) { if (e.key === 'Escape') closeMenu(); });
+  })();
+
+  // ============ SCROLL SPY ============
+  const sectionTitles = {
+    'section-01': 'Why This Matters', 'section-02': 'What It Is', 'section-03': 'Core Framework',
+    'section-04': 'Deep Mechanics', 'section-05': 'How to Apply', 'section-06': 'Benefits & Consequences',
+    'section-07': 'Narrative Examples', 'section-08': 'Real-World Examples', 'section-09': 'One-Sentence Summary',
+    'section-10': 'Quiz', 'section-11': 'Disclaimer & Sources', 'section-12': 'Full Original Text'
+  };
+  const scrollSpy = new IntersectionObserver(function(entries) {
+    entries.forEach(function(e) {
+      if (e.isIntersecting) {
+        const id = e.target.id;
+        document.querySelectorAll('.sb-link').forEach(function(a) { a.classList.toggle('active', a.getAttribute('href') === '#' + id); });
+        if (sectionTitles[id]) {
+          document.getElementById('topbar-title').textContent = sectionTitles[id];
+          saveProgress({ furthestSection: id });
+        }
+      }
+    });
+  }, { rootMargin: '-15% 0px -60% 0px' });
+  document.querySelectorAll('section[id]').forEach(function(s) { scrollSpy.observe(s); });
+
+  // ============ BACK TO TOP ============
+  const backBtn = document.getElementById('back-to-top');
+  window.addEventListener('scroll', function() { backBtn.classList.toggle('visible', window.scrollY > 400); });
+  backBtn.addEventListener('click', function() { window.scrollTo({ top: 0, behavior: 'smooth' }); });
+
+});
+</script>
+</body>
+</html>
